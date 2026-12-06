@@ -1,0 +1,90 @@
+.container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.petal {
+  position: absolute;
+  top: -10%;
+  background-color: #ffb7c5; /* Sakura pink */
+  border-radius: 15px 0 15px 0;
+  box-shadow: 0 0 5px rgba(255, 183, 197, 0.8);
+  animation: fall linear infinite, sway ease-in-out infinite alternate;
+}
+
+.light {
+  position: absolute;
+  top: -10%;
+  background-color: #fff3b0; /* Warm golden light for Violet */
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(255, 243, 176, 0.9);
+  animation: fall-slow linear infinite, float ease-in-out infinite alternate;
+}
+
+@keyframes fall {
+  0% {
+    top: -10%;
+    transform: rotate(0deg);
+  }
+  100% {
+    top: 110%;
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fall-slow {
+  0% {
+    top: -10%;
+  }
+  100% {
+    top: 110%;
+  }
+}
+
+@keyframes sway {
+  0% {
+    margin-left: 0;
+  }
+  100% {
+    margin-left: 50px;
+  }
+}
+
+@keyframes float {
+  0% {
+    margin-left: -20px;
+  }
+  100% {
+    margin-left: 20px;
+  }
+}
+
+.fallingChibi {
+  position: absolute;
+  top: -10%;
+  animation: fall-slow linear infinite, sway-chibi ease-in-out infinite alternate;
+  pointer-events: auto; /* Allow clicking the falling chibis! */
+  cursor: pointer;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+.fallingChibi:active {
+  transform: scale(1.2); /* Boing when clicked while falling */
+}
+
+@keyframes sway-chibi {
+  0% {
+    margin-left: -40px;
+    transform: rotate(-15deg);
+  }
+  100% {
+    margin-left: 40px;
+    transform: rotate(15deg);
+  }
+}

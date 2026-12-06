@@ -1,0 +1,40 @@
+.mascotContainer {
+  position: fixed;
+  bottom: 0;
+  right: 20px;
+  display: flex;
+  gap: 15px;
+  align-items: flex-end;
+  pointer-events: none; /* Let clicks pass through empty space */
+  z-index: 1000;
+}
+
+.chibi {
+  pointer-events: auto; /* Catch clicks on the chibi */
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.chibiImg {
+  height: 120px; /* Cute SD size */
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+  transform-origin: bottom center;
+}
+
+.chibi:hover {
+  transform: scale(1.1);
+}
+
+.jump {
+  animation: boing 0.5s ease-out;
+}
+
+@keyframes boing {
+  0% { transform: translateY(0) scaleY(1); }
+  30% { transform: translateY(-30px) scaleY(1.1); }
+  50% { transform: translateY(-40px) scaleY(1); }
+  70% { transform: translateY(-20px) scaleY(1.05); }
+  100% { transform: translateY(0) scaleY(1); }
+}
