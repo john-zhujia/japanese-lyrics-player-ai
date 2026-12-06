@@ -1,4 +1,4 @@
-# 幻音 Gen'on (`riyu-player`)
+# 幻音 Gen'on (`japanese-lyrics-player-ai`)
 
 > 一款结合 **DeepSeek AI 日语歌词「中文空耳 / 罗马音」生成** 与网易云音乐歌单播放的日系二次元音乐播放器。  
 > A Japanese music web player built with Next.js & React, featuring DeepSeek AI-powered Chinese Konger (phonetic transliteration) & Romaji lyrics generation alongside Netease Cloud Music integration.
@@ -35,8 +35,8 @@
 
 ### 2. 克隆并安装依赖
 ```bash
-git clone https://github.com/john-zhujia/riyu-player.git
-cd riyu-player
+git clone https://github.com/john-zhujia/japanese-lyrics-player-ai.git
+cd japanese-lyrics-player-ai
 npm install
 ```
 
