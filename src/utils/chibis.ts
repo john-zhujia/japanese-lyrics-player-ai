@@ -1,4 +1,4 @@
-// 43 official Komowata Haruka (こもわた遙華) solo Yuzusoft SD chibis (zero fanart, zero multi-character sheets)
+// 41 official Komowata Haruka (こもわた遙華) solo Yuzusoft SD chibis (zero fanart, zero multi-character sheets)
 export const DR_CHIBIS = [
   "/chibis/dr_01_miu_sticker.png",
   "/chibis/dr_02_rio_kimono.png",
@@ -21,8 +21,6 @@ export const LLLJ_CHIBIS = [
 ];
 
 export const CLASSIC_YUZU_CHIBIS = [
-  "/chibi_2.png",
-  "/chibi_3.png",
   "/chibi_4.png",
   "/chibi_5.png",
   "/chibi_6.png",
@@ -57,7 +55,7 @@ export const ALL_CHIBI_IMAGES: string[] = [
   ...CLASSIC_YUZU_CHIBIS,
 ];
 
-// Featured opening lineup for the bottom mascot dock (highlights LLLJ + DRACU-RIOT! + classics)
+// Featured opening lineup for the bottom mascot dock (highlights LLLJ + DRACU-RIOT!)
 export const FEATURED_MASCOT_LINEUP: string[] = [
   "/chibis/lllj_01_ena_guitar.png",
   "/chibis/lllj_02_anju_rock.png",
@@ -68,5 +66,5 @@ export const FEATURED_MASCOT_LINEUP: string[] = [
   "/chibis/dr_07_elina_vampire.png",
   "/chibis/dr_05_azusa_kimono.png",
   "/chibis/dr_02_rio_kimono.png",
-  "/chibi_2.png",
+  "/chibis/dr_08_miu_cap_drink.png",
 ];

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import styles from "./SpiderVerseWeb.module.css";
 import type {
   LoginProfile,
@@ -15,59 +15,114 @@ export type PortalId = "search" | "playlists" | "lyrics" | "settings";
 interface PortalMeta {
   id: PortalId;
   earth: string;
+  heroName: string;
   location: string;
   zhLabel: string;
-  xPct: number; // Position on 1600x1000 map
+  imageSrc: string;
+  // Center on 1600x1000 coordinate system (matches spideytracker.net composition!)
+  cx: number;
+  cy: number;
+  xPct: number;
   yPct: number;
+  rx: number;
+  ry: number;
   size: number;
+  rimColor: string;
+  portalBgStart: string;
+  portalBgMid: string;
+  portalBgEnd: string;
   glowColor: string;
-  polyPoints: string;
+  clipPoly: string; // normalized 0..100 polygon matching spideytracker.net irregular hexagons
 }
 
 const PORTALS: PortalMeta[] = [
   {
     id: "search",
-    earth: "EARTH-1610",
+    earth: "EARTH-199999",
+    heroName: "TOM HOLLAND",
     location: "TRACK SEARCH",
-    zhLabel: "日语曲库搜索",
-    xPct: 36,
-    yPct: 44,
-    size: 162,
-    glowColor: "radial-gradient(circle, rgba(255,94,30,0.9) 0%, rgba(255,24,60,0.45) 58%, transparent 78%)",
-    polyPoints: "18,14 82,6 97,52 78,94 14,88 4,46",
+    zhLabel: "搜歌",
+    imageSrc: "/spiderman/tom_masked.png",
+    cx: 565,
+    cy: 455,
+    xPct: 35.3,
+    yPct: 45.5,
+    rx: 102,
+    ry: 96,
+    size: 184,
+    rimColor: "#ff3b2f",
+    portalBgStart: "#fff1c9",
+    portalBgMid: "#ff7a29",
+    portalBgEnd: "#8a0c28",
+    glowColor:
+      "radial-gradient(circle, rgba(255,122,41,0.92) 0%, rgba(255,24,60,0.48) 55%, transparent 76%)",
+    clipPoly: "18,9 81,5 97,46 80,93 17,90 4,48",
   },
   {
     id: "playlists",
-    earth: "EARTH-928",
+    earth: "EARTH-96283",
+    heroName: "TOBEY MAGUIRE",
     location: "MY PLAYLISTS",
-    zhLabel: "网易云歌单",
-    xPct: 64,
-    yPct: 52,
-    size: 146,
-    glowColor: "radial-gradient(circle, rgba(255,7,232,0.85) 0%, rgba(32,228,243,0.45) 58%, transparent 78%)",
-    polyPoints: "14,10 86,16 96,56 76,92 18,90 5,50",
+    zhLabel: "歌单",
+    imageSrc: "/spiderman/tobey_masked.png",
+    cx: 1052,
+    cy: 530,
+    xPct: 65.75,
+    yPct: 53.0,
+    rx: 88,
+    ry: 84,
+    size: 164,
+    rimColor: "#ff07e8",
+    portalBgStart: "#3b1578",
+    portalBgMid: "#1b0b4a",
+    portalBgEnd: "#071f4d",
+    glowColor:
+      "radial-gradient(circle, rgba(255,7,232,0.88) 0%, rgba(32,228,243,0.48) 56%, transparent 76%)",
+    clipPoly: "15,11 85,7 96,50 77,92 19,93 4,52",
   },
   {
     id: "lyrics",
-    earth: "EARTH-616B",
+    earth: "EARTH-120703",
+    heroName: "ANDREW GARFIELD",
     location: "LYRICS & AI",
-    zhLabel: "歌词与空耳舞台",
-    xPct: 62,
-    yPct: 24,
-    size: 132,
-    glowColor: "radial-gradient(circle, rgba(255,190,11,0.92) 0%, rgba(255,24,60,0.45) 58%, transparent 78%)",
-    polyPoints: "22,8 84,12 96,54 74,94 16,86 6,42",
+    zhLabel: "歌词/空耳",
+    imageSrc: "/spiderman/andrew_masked.png",
+    cx: 1018,
+    cy: 215,
+    xPct: 63.6,
+    yPct: 21.5,
+    rx: 78,
+    ry: 74,
+    size: 148,
+    rimColor: "#ffbe0b",
+    portalBgStart: "#fff59e",
+    portalBgMid: "#ffaa00",
+    portalBgEnd: "#c91c22",
+    glowColor:
+      "radial-gradient(circle, rgba(255,190,11,0.94) 0%, rgba(255,48,36,0.48) 56%, transparent 76%)",
+    clipPoly: "20,8 83,11 96,52 76,92 16,88 5,44",
   },
   {
     id: "settings",
-    earth: "EARTH-65",
+    earth: "NO WAY HOME",
+    heroName: "THREE SPIDER-MEN",
     location: "NETEASE LINK",
-    zhLabel: "扫码登录与设置",
-    xPct: 42,
-    yPct: 67,
-    size: 128,
-    glowColor: "radial-gradient(circle, rgba(255,46,166,0.9) 0%, rgba(32,228,243,0.4) 58%, transparent 78%)",
-    polyPoints: "16,12 80,6 95,48 80,90 22,94 6,54",
+    zhLabel: "登录/设置",
+    imageSrc: "/spiderman/trio_masked.png",
+    cx: 655,
+    cy: 715,
+    xPct: 40.9,
+    yPct: 71.5,
+    rx: 86,
+    ry: 72,
+    size: 158,
+    rimColor: "#20e4f3",
+    portalBgStart: "#ffd6f5",
+    portalBgMid: "#ff2ea6",
+    portalBgEnd: "#250b66",
+    glowColor:
+      "radial-gradient(circle, rgba(255,46,180,0.9) 0%, rgba(32,228,243,0.48) 58%, transparent 78%)",
+    clipPoly: "14,13 84,8 97,49 82,90 18,92 3,52",
   },
 ];
 
@@ -80,297 +135,361 @@ const QUICK_SEARCH_TAGS = [
   "残酷天使的行动纲领",
 ];
 
-function SpiderWebSvg() {
-  // Organic asymmetric spider-web lattice anchored to the 4 centered portal hubs:
-  // P1(576,440), P2(1024,520), P3(992,240), P4(672,670), Center(805,435)
+// Mathematically clean, organic scalloped spider-web generator inspired 1:1 by spideytracker.net:
+// - One clean central cobweb hub with organic radial spokes & concave catenary silk rings
+// - Dedicated concentric cobweb collars wrapping around each hexagonal portal with zero lines crossing over portals
+// - Flared crimson silk joint gussets at intersections (authentic Spider-Verse graphic look!)
+function buildSpideyTrackerWebGeometry() {
+  const mainCenter = { x: 830, y: 428 };
+  const spokeAnglesDeg = [
+    -158, -124, -88, -50, -14, 22, 56, 94, 132, 168,
+  ];
+  const spokesPath: string[] = [];
+  const ringsPath: string[] = [];
+  const jointsPath: string[] = [];
+
+  const ptAt = (cx: number, cy: number, deg: number, r: number) => {
+    const rad = (deg * Math.PI) / 180;
+    return { x: cx + Math.cos(rad) * r, y: cy + Math.sin(rad) * r };
+  };
+
+  // Helper: concave catenary arc between p1 and p2 bowing gently toward (cx, cy)
+  const sagArc = (
+    p1: { x: number; y: number },
+    p2: { x: number; y: number },
+    cx: number,
+    cy: number,
+    sag = 0.11
+  ) => {
+    const mx = (p1.x + p2.x) / 2;
+    const my = (p1.y + p2.y) / 2;
+    const qx = mx + (cx - mx) * sag;
+    const qy = my + (cy - my) * sag;
+    return `M${p1.x.toFixed(1)},${p1.y.toFixed(1)} Q${qx.toFixed(1)},${qy.toFixed(
+      1
+    )} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  };
+
+  // Helper: small flared triangular silk gusset at a hub vertex
+  const addGusset = (
+    p: { x: number; y: number },
+    dir1: { x: number; y: number },
+    dir2: { x: number; y: number },
+    len = 13
+  ) => {
+    const u1 = Math.hypot(dir1.x - p.x, dir1.y - p.y) || 1;
+    const u2 = Math.hypot(dir2.x - p.x, dir2.y - p.y) || 1;
+    const a = {
+      x: p.x + ((dir1.x - p.x) / u1) * len,
+      y: p.y + ((dir1.y - p.y) / u1) * len,
+    };
+    const b = {
+      x: p.x + ((dir2.x - p.x) / u2) * len,
+      y: p.y + ((dir2.y - p.y) / u2) * len,
+    };
+    jointsPath.push(
+      `M${p.x.toFixed(1)},${p.y.toFixed(1)} L${a.x.toFixed(1)},${a.y.toFixed(
+        1
+      )} Q${p.x.toFixed(1)},${p.y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(
+        1
+      )} Z`
+    );
+  };
+
+  // 1. Clean global radial cobweb centered at (830, 428) — exact spideytracker.net sweeping geometry
+  const maxR = 1150;
+  for (const deg of spokeAnglesDeg) {
+    const pStart = ptAt(mainCenter.x, mainCenter.y, deg, 30);
+    const pEnd = ptAt(mainCenter.x, mainCenter.y, deg, maxR);
+    spokesPath.push(
+      `M${pStart.x.toFixed(1)},${pStart.y.toFixed(1)} L${pEnd.x.toFixed(
+        1
+      )},${pEnd.y.toFixed(1)}`
+    );
+  }
+
+  // Concentric organic rings around central hub (spaced generously so big purple cosmos breathes!)
+  const globalRadii = [34, 62, 138, 255, 395, 555, 735, 930];
+  for (let ri = 0; ri < globalRadii.length; ri++) {
+    const baseR = globalRadii[ri];
+    const pts = spokeAnglesDeg.map((deg, idx) => {
+      // Subtle organic asymmetry per spoke (just like hand-drawn Spider-Verse web!)
+      const wobble = 1 + Math.sin(idx * 2.1 + ri * 1.4) * 0.055;
+      return ptAt(mainCenter.x, mainCenter.y, deg, baseR * wobble);
+    });
+    for (let i = 0; i < pts.length; i++) {
+      const p1 = pts[i];
+      const p2 = pts[(i + 1) % pts.length];
+      ringsPath.push(sagArc(p1, p2, mainCenter.x, mainCenter.y, ri < 2 ? 0.06 : 0.12));
+      if (ri === 0 || ri === 2) {
+        addGusset(p1, p2, mainCenter, ri === 0 ? 7 : 10);
+      }
+    }
+  }
+
+  // 2. Dedicated clean concentric cobweb collars wrapping EACH hexagonal portal!
+  const portalCollars: string[] = [];
+  const portalSpokes: string[] = [];
+  const portalGussets: string[] = [];
+
+  for (const portal of PORTALS) {
+    // Parse portal's 6 irregular hexagon vertices into 1600x1000 space
+    const verts = portal.clipPoly.split(" ").map((pair) => {
+      const [px, py] = pair.split(",").map(Number);
+      return {
+        x: portal.cx + ((px - 50) / 50) * portal.rx,
+        y: portal.cy + ((py - 50) / 50) * portal.ry,
+      };
+    });
+
+    // 3 tight concentric scalloped silk rings around each portal (scales 1.07, 1.24, 1.46)
+    const collarScales = [1.06, 1.23, 1.44];
+    const ringPoints = collarScales.map((sc) =>
+      verts.map((v) => ({
+        x: portal.cx + (v.x - portal.cx) * sc,
+        y: portal.cy + (v.y - portal.cy) * sc,
+      }))
+    );
+
+    // Connect 6 outer radial anchor spokes starting FROM the portal rim outward (never crossing inside!)
+    for (let i = 0; i < verts.length; i++) {
+      const vInner = ringPoints[0][i];
+      const vOuter = {
+        x: portal.cx + (verts[i].x - portal.cx) * 1.92,
+        y: portal.cy + (verts[i].y - portal.cy) * 1.92,
+      };
+      portalSpokes.push(
+        `M${vInner.x.toFixed(1)},${vInner.y.toFixed(1)} L${vOuter.x.toFixed(
+          1
+        )},${vOuter.y.toFixed(1)}`
+      );
+
+      // Flared silk webbing right at each portal corner joint
+      const prevRim = ringPoints[0][(i + verts.length - 1) % verts.length];
+      const nextRim = ringPoints[0][(i + 1) % verts.length];
+      const uOut = Math.hypot(vOuter.x - vInner.x, vOuter.y - vInner.y) || 1;
+      const outTip = {
+        x: vInner.x + ((vOuter.x - vInner.x) / uOut) * 20,
+        y: vInner.y + ((vOuter.y - vInner.y) / uOut) * 20,
+      };
+      const uN = Math.hypot(nextRim.x - vInner.x, nextRim.y - vInner.y) || 1;
+      const nTip = {
+        x: vInner.x + ((nextRim.x - vInner.x) / uN) * 16,
+        y: vInner.y + ((nextRim.y - vInner.y) / uN) * 16,
+      };
+      const uP = Math.hypot(prevRim.x - vInner.x, prevRim.y - vInner.y) || 1;
+      const pTip = {
+        x: vInner.x + ((prevRim.x - vInner.x) / uP) * 16,
+        y: vInner.y + ((prevRim.y - vInner.y) / uP) * 16,
+      };
+      portalGussets.push(
+        `M${vInner.x.toFixed(1)},${vInner.y.toFixed(1)} L${outTip.x.toFixed(
+          1
+        )},${outTip.y.toFixed(1)} Q${vInner.x.toFixed(1)},${vInner.y.toFixed(
+          1
+        )} ${nTip.x.toFixed(1)},${nTip.y.toFixed(1)} Z`
+      );
+      portalGussets.push(
+        `M${vInner.x.toFixed(1)},${vInner.y.toFixed(1)} L${outTip.x.toFixed(
+          1
+        )},${outTip.y.toFixed(1)} Q${vInner.x.toFixed(1)},${vInner.y.toFixed(
+          1
+        )} ${pTip.x.toFixed(1)},${pTip.y.toFixed(1)} Z`
+      );
+    }
+
+    for (let si = 0; si < ringPoints.length; si++) {
+      const rp = ringPoints[si];
+      for (let i = 0; i < rp.length; i++) {
+        portalCollars.push(
+          sagArc(rp[i], rp[(i + 1) % rp.length], portal.cx, portal.cy, si === 0 ? 0.04 : 0.1)
+        );
+      }
+    }
+  }
+
+  return {
+    spokesD: spokesPath.join(" "),
+    ringsD: ringsPath.join(" "),
+    jointsD: jointsPath.join(" "),
+    portalSpokesD: portalSpokes.join(" "),
+    portalCollarsD: portalCollars.join(" "),
+    portalGussetsD: portalGussets.join(" "),
+  };
+}
+
+function SpiderWebSvg({ maskPortals = true }: { maskPortals?: boolean }) {
+  const geo = useMemo(() => buildSpideyTrackerWebGeometry(), []);
+
   return (
     <svg viewBox="0 0 1600 1000" preserveAspectRatio="none" width="100%" height="100%">
-      <g fill="none" stroke="#ff183c" strokeLinecap="round" strokeLinejoin="round">
-        {/* Major primary tension strands */}
-        <path
-          strokeWidth="3.4"
-          d="M-60,90 L576,440 L805,435 L992,240 L1660,30
-             M-60,520 L576,440 L672,670 L530,1060
-             M1660,570 L1024,520 L805,435 L790,-60
-             M1660,950 L1024,520 L672,670 L-40,940
-             M410,-50 L576,440 L1024,520 L1180,1060
-             M992,240 L1024,520 M992,240 L1660,300
-             M805,435 L672,670 M576,440 L992,240"
-        />
+      {maskPortals && (
+        <defs>
+          {/* Mask out exact portal interiors so ZERO background spokes ever cut across a Spider-Man portal! */}
+          <mask id="portal-cutout-mask">
+            <rect width="1600" height="1000" fill="#ffffff" />
+            {PORTALS.map((p) => {
+              const pts = p.clipPoly
+                .split(" ")
+                .map((pair) => {
+                  const [px, py] = pair.split(",").map(Number);
+                  const x = p.cx + ((px - 50) / 50) * p.rx * 1.03;
+                  const y = p.cy + ((py - 50) / 50) * p.ry * 1.03;
+                  return `${x.toFixed(1)},${y.toFixed(1)}`;
+                })
+                .join(" ");
+              return <polygon key={p.id} points={pts} fill="#000000" />;
+            })}
+          </mask>
+        </defs>
+      )}
 
-        {/* Secondary cross-webbing & organic silk arcs */}
+      <g mask={maskPortals ? "url(#portal-cutout-mask)" : undefined}>
+        {/* Clean global cobweb spokes & concave silk rings */}
         <path
-          strokeWidth="2.0"
-          opacity="0.88"
-          d="M140,220 Q360,300 576,440 M180,680 Q380,580 576,440
-             M650,90 Q740,250 805,435 M910,70 Q960,150 992,240
-             M1340,180 Q1180,350 1024,520 M1400,770 Q1210,650 1024,520
-             M910,940 Q790,810 672,670 M280,880 Q480,780 672,670
-             M650,320 Q805,305 930,330 M710,560 Q860,600 970,580
-             M340,360 Q510,290 710,305 M900,385 Q1070,380 1280,410
-             M420,620 Q650,640 880,690 M720,165 Q920,150 1220,140
-             M260,460 Q360,580 440,740 M1260,320 Q1310,480 1240,680
-             M60,340 Q280,390 460,430 M1120,460 Q1360,445 1580,420"
+          d={geo.spokesD}
+          fill="none"
+          stroke="#d8112d"
+          strokeWidth="2.8"
+          strokeLinecap="round"
         />
+        <path
+          d={geo.ringsD}
+          fill="none"
+          stroke="#c90d28"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          opacity="0.9"
+        />
+        <path d={geo.jointsD} fill="#d8112d" opacity="0.88" />
 
-        {/* Woven silk rings around Central Nexus (805,435) */}
-        <polygon
+        {/* Dedicated portal collars & flared Spider-Verse web anchor gussets */}
+        <path
+          d={geo.portalSpokesD}
+          fill="none"
+          stroke="#e81434"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <path
+          d={geo.portalCollarsD}
+          fill="none"
+          stroke="#ff1e42"
           strokeWidth="2.3"
-          points="768,408 830,398 854,445 822,482 764,470 748,434"
+          strokeLinecap="round"
         />
-        <polygon
-          strokeWidth="1.5"
-          opacity="0.72"
-          points="722,374 855,355 900,455 846,526 724,512 695,432"
-        />
-
-        {/* Woven concentric web collars around Portal 1 (576,440) */}
-        <polygon
-          strokeWidth="2.9"
-          points="485,358 652,340 688,446 638,546 480,534 452,432"
-        />
-        <polygon
-          strokeWidth="1.7"
-          opacity="0.78"
-          points="440,316 680,296 730,452 666,586 440,570 408,426"
-        />
-
-        {/* Woven concentric web collars around Portal 2 (1024,520) */}
-        <polygon
-          strokeWidth="2.7"
-          points="938,442 1098,452 1122,534 1078,610 944,604 916,516"
-        />
-        <polygon
-          strokeWidth="1.6"
-          opacity="0.76"
-          points="898,406 1134,418 1166,542 1106,646 908,638 874,512"
-        />
-
-        {/* Woven concentric web collars around Portal 3 (992,240) */}
-        <polygon
-          strokeWidth="2.5"
-          points="920,174 1058,180 1078,252 1038,316 922,306 900,234"
-        />
-        <polygon
-          strokeWidth="1.5"
-          opacity="0.74"
-          points="884,142 1092,150 1118,258 1064,346 890,334 864,228"
-        />
-
-        {/* Woven concentric web collars around Portal 4 (672,670) */}
-        <polygon
-          strokeWidth="2.5"
-          points="602,604 736,598 756,672 726,740 610,746 584,676"
-        />
-        <polygon
-          strokeWidth="1.5"
-          opacity="0.74"
-          points="566,574 766,566 792,676 752,772 578,778 548,678"
-        />
+        <path d={geo.portalGussetsD} fill="#e81434" opacity="0.92" />
       </g>
     </svg>
   );
 }
 
-function PortalArtwork({ id, isPlaying }: { id: PortalId; isPlaying: boolean }) {
-  if (id === "search") {
-    return (
-      <svg viewBox="0 0 100 100" width="100%" height="100%">
-        <defs>
-          <clipPath id="hex-search">
-            <polygon points="18,14 82,6 97,52 78,94 14,88 4,46" />
-          </clipPath>
-          <radialGradient id="grad-search" cx="50%" cy="48%" r="55%">
-            <stop offset="0%" stopColor="#fff3d6" />
-            <stop offset="48%" stopColor="#ff8c42" />
-            <stop offset="85%" stopColor="#e61c34" />
-            <stop offset="100%" stopColor="#5a041a" />
-          </radialGradient>
-        </defs>
-        <g clipPath="url(#hex-search)">
-          <rect width="100" height="100" fill="url(#grad-search)" />
-          {/* Subtle skyline stripes */}
-          <path
-            d="M0,62 L18,62 L18,45 L30,45 L30,58 L46,58 L46,38 L62,38 L62,55 L82,55 L82,42 L100,42 L100,100 L0,100 Z"
-            fill="rgba(120,16,24,0.22)"
-          />
-          {/* Miles spray-paint style spider emblem */}
-          <g fill="#9e0415" stroke="#c8061c" strokeWidth="1.4">
-            <ellipse cx="50" cy="40" rx="6.5" ry="7.5" />
-            <ellipse cx="50" cy="57" rx="9" ry="12" />
-            <path
-              fill="none"
-              strokeWidth="4.2"
-              strokeLinecap="round"
-              d="M44,44 C30,30 22,22 18,36
-                 M56,44 C70,30 78,22 82,36
-                 M43,50 C26,44 18,48 16,64
-                 M57,50 C74,44 82,48 84,64
-                 M43,57 C28,58 22,68 24,84
-                 M57,57 C72,58 78,68 76,84
-                 M45,63 C35,70 32,78 36,90
-                 M55,63 C65,70 68,78 64,90"
-            />
-          </g>
-        </g>
-        <polygon
-          points="18,14 82,6 97,52 78,94 14,88 4,46"
-          fill="none"
-          stroke="#ff315f"
-          strokeWidth="3.2"
-        />
-      </svg>
-    );
-  }
+function PortalArtwork({
+  portal,
+  isPlaying,
+}: {
+  portal: PortalMeta;
+  isPlaying: boolean;
+}) {
+  const clipId = `hex-clip-${portal.id}`;
+  const gradId = `hex-bg-${portal.id}`;
+  const patId = `hex-halftone-${portal.id}`;
 
-  if (id === "playlists") {
-    return (
-      <svg viewBox="0 0 100 100" width="100%" height="100%">
-        <defs>
-          <clipPath id="hex-playlists">
-            <polygon points="14,10 86,16 96,56 76,92 18,90 5,50" />
-          </clipPath>
-          <linearGradient id="grad-2099" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#120636" />
-            <stop offset="52%" stopColor="#2c0d68" />
-            <stop offset="100%" stopColor="#091a45" />
-          </linearGradient>
-        </defs>
-        <g clipPath="url(#hex-playlists)">
-          <rect width="100" height="100" fill="url(#grad-2099)" />
-          {/* Nueva York neon grid */}
-          <path
-            d="M0,72 L100,72 M0,84 L100,84 M20,62 L10,100 M40,62 L35,100 M60,62 L65,100 M80,62 L90,100"
-            stroke="#20e4f3"
-            strokeWidth="1"
-            opacity="0.45"
-          />
-          <rect x="16" y="26" width="12" height="44" fill="#20e4f3" opacity="0.22" />
-          <rect x="34" y="18" width="14" height="52" fill="#ff07e8" opacity="0.2" />
-          <rect x="64" y="22" width="16" height="48" fill="#20e4f3" opacity="0.22" />
-          {/* Angular Spider-2099 magenta emblem */}
-          <path
-            d="M22,38 L38,48 L50,34 L62,48 L78,38 L68,58 L56,54 L50,74 L44,54 L32,58 Z"
-            fill="none"
-            stroke="#ff07e8"
-            strokeWidth="4.2"
-            strokeLinejoin="miter"
-          />
-          <path
-            d="M36,42 L50,30 L64,42"
-            fill="none"
-            stroke="#20e4f3"
-            strokeWidth="2.2"
-          />
-        </g>
-        <polygon
-          points="14,10 86,16 96,56 76,92 18,90 5,50"
-          fill="none"
-          stroke="#ff07e8"
-          strokeWidth="3.2"
-        />
-      </svg>
-    );
-  }
-
-  if (id === "lyrics") {
-    return (
-      <svg viewBox="0 0 100 100" width="100%" height="100%">
-        <defs>
-          <clipPath id="hex-lyrics">
-            <polygon points="22,8 84,12 96,54 74,94 16,86 6,42" />
-          </clipPath>
-          <radialGradient id="grad-lyrics" cx="50%" cy="50%" r="58%">
-            <stop offset="0%" stopColor="#fff799" />
-            <stop offset="55%" stopColor="#ffbe0b" />
-            <stop offset="100%" stopColor="#ff5400" />
-          </radialGradient>
-        </defs>
-        <g clipPath="url(#hex-lyrics)">
-          <rect width="100" height="100" fill="url(#grad-lyrics)" />
-          {/* Comic starburst rays */}
-          <path
-            d="M50,50 L20,0 L35,0 Z M50,50 L70,0 L86,0 Z M50,50 L100,32 L100,48 Z M50,50 L100,78 L86,95 Z M50,50 L14,95 L0,82 Z M50,50 L0,36 L0,20 Z"
-            fill="rgba(255,24,60,0.22)"
-          />
-          {/* Soundwave + lyric bars */}
-          <g stroke="#140636" strokeWidth="4.5" strokeLinecap="round">
-            <line x1="28" y1={isPlaying ? "38" : "44"} x2="28" y2={isPlaying ? "64" : "58"} />
-            <line x1="39" y1={isPlaying ? "26" : "34"} x2="39" y2={isPlaying ? "76" : "68"} />
-            <line x1="50" y1="22" x2="50" y2="80" stroke="#e61c34" />
-            <line x1="61" y1={isPlaying ? "28" : "36"} x2="61" y2={isPlaying ? "74" : "66"} />
-            <line x1="72" y1={isPlaying ? "38" : "44"} x2="72" y2={isPlaying ? "64" : "58"} />
-          </g>
-        </g>
-        <polygon
-          points="22,8 84,12 96,54 74,94 16,86 6,42"
-          fill="none"
-          stroke="#ffed38"
-          strokeWidth="3.2"
-        />
-      </svg>
-    );
-  }
-
-  // settings / Netease Link (Gwen Earth-65 palette)
   return (
-    <svg viewBox="0 0 100 100" width="100%" height="100%">
-      <defs>
-        <clipPath id="hex-settings">
-          <polygon points="16,12 80,6 95,48 80,90 22,94 6,54" />
-        </clipPath>
-        <radialGradient id="grad-gwen" cx="50%" cy="45%" r="58%">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="46%" stopColor="#ff9ce6" />
-          <stop offset="85%" stopColor="#ff1fa8" />
-          <stop offset="100%" stopColor="#42064d" />
-        </radialGradient>
-      </defs>
-      <g clipPath="url(#hex-settings)">
-        <rect width="100" height="100" fill="url(#grad-gwen)" />
-        {/* Gwen-style sleek spider emblem */}
-        <g fill="#ff07a8" stroke="#190533" strokeWidth="1.5">
-          <circle cx="50" cy="40" r="6" />
-          <ellipse cx="50" cy="56" rx="7.5" ry="11" />
+    <div className={styles.portalArtStack}>
+      <svg
+        viewBox="0 0 100 100"
+        width="100%"
+        height="100%"
+        style={{ overflow: "visible" }}
+      >
+        <defs>
+          <clipPath id={clipId}>
+            <polygon points={portal.clipPoly} />
+          </clipPath>
+          <radialGradient id={gradId} cx="50%" cy="46%" r="58%">
+            <stop offset="0%" stopColor={portal.portalBgStart} />
+            <stop offset="56%" stopColor={portal.portalBgMid} />
+            <stop offset="100%" stopColor={portal.portalBgEnd} />
+          </radialGradient>
+          <pattern
+            id={patId}
+            width="6"
+            height="6"
+            patternUnits="userSpaceOnUse"
+          >
+            <circle cx="3" cy="3" r="1.15" fill="rgba(255,255,255,0.16)" />
+          </pattern>
+        </defs>
+
+        {/* Luminous Spider-Verse comic-halftone hexagonal portal backdrop */}
+        <g clipPath={`url(#${clipId})`}>
+          <rect width="100" height="100" fill={`url(#${gradId})`} />
+          <rect width="100" height="100" fill={`url(#${patId})`} />
+          {/* Subtle comic skyline & radial speed burst inside portal */}
           <path
-            fill="none"
-            stroke="#d9027d"
-            strokeWidth="3.8"
-            strokeLinecap="round"
-            d="M44,44 L24,28 M56,44 L76,28 M43,51 L20,52 M57,51 L80,52 M44,58 L24,74 M56,58 L76,74 M46,64 L36,84 M54,64 L64,84"
+            d="M0,74 L14,74 L14,56 L26,56 L26,68 L42,68 L42,48 L56,48 L56,64 L74,64 L74,52 L88,52 L88,68 L100,68 L100,100 L0,100 Z"
+            fill="rgba(8,2,24,0.28)"
           />
+          {portal.id === "lyrics" && isPlaying && (
+            <circle
+              cx="50"
+              cy="50"
+              r="36"
+              fill="none"
+              stroke="#20e4f3"
+              strokeWidth="2.5"
+              opacity="0.7"
+            />
+          )}
         </g>
-      </g>
-      <polygon
-        points="16,12 80,6 95,48 80,90 22,94 6,54"
-        fill="none"
-        stroke="#20e4f3"
-        strokeWidth="3.2"
+
+        {/* Outer crisp neon-crimson polygonal portal rim */}
+        <polygon
+          points={portal.clipPoly}
+          fill="none"
+          stroke={portal.rimColor}
+          strokeWidth="3.4"
+          strokeLinejoin="miter"
+        />
+        <polygon
+          points={portal.clipPoly}
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="1"
+          opacity="0.6"
+        />
+      </svg>
+
+      {/* 3D Pop-Out Transparent Masked Movie-Poster Spider-Man Cutout breaking out of the portal! */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={portal.imageSrc}
+        alt={portal.heroName}
+        className={`${styles.portalHeroCutout} ${
+          portal.id === "settings" ? styles.portalHeroCutoutWide : ""
+        }`}
       />
-    </svg>
+    </div>
   );
 }
 
 export interface SpiderVerseWebProps {
   focusedPortal: PortalId | null;
   setFocusedPortal: (p: PortalId | null) => void;
-  // Secret 6-click easter egg
   onSecretLetterClick: () => void;
   secretClickCount: number;
-  // Search
   keyword: string;
   setKeyword: (val: string) => void;
   songs: SongItem[];
   isSearching: boolean;
   onSearch: (overrideKeyword?: string) => void;
-  // Playlists
   profile: LoginProfile | null;
   playlists: PlaylistItem[];
   playlistTracks: SongItem[];
   activePlaylistId: number | null;
   setActivePlaylistId: (id: number | null) => void;
   onSelectPlaylist: (id: number) => void;
-  // Player & Playback
   selectedSong: SongItem | null;
   playableInfo: PlayableSongResult | null;
   audioStatus: "idle" | "loading" | "ready" | "error";
@@ -385,7 +504,6 @@ export interface SpiderVerseWebProps {
   onTogglePlay: () => void;
   onSeek: (e: React.MouseEvent<HTMLDivElement>) => void;
   onSwitchToProxy: () => void;
-  // Lyrics & AI
   parsedLyrics: LyricLine[];
   translatedLyrics: LyricLine[];
   nativeRomalrc: LyricLine[];
@@ -398,7 +516,6 @@ export interface SpiderVerseWebProps {
   onGenerateKonger: () => void;
   onLyricClick: (time: number) => void;
   lyricsScrollRef: React.RefObject<HTMLDivElement | null>;
-  // Login & Settings
   qrImg: string;
   qrStatus: string;
   onStartQrLogin: () => void;
@@ -466,13 +583,18 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
   } = props;
 
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1.06);
+  const [zoom, setZoom] = useState(1.04);
   const [isDragging, setIsDragging] = useState(false);
   const [crtEnabled, setCrtEnabled] = useState(true);
   const [keyDraft, setKeyDraft] = useState(deepSeekKey);
   const [keySavedToast, setKeySavedToast] = useState(false);
 
-  const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const dragStartRef = useRef<{
+    x: number;
+    y: number;
+    panX: number;
+    panY: number;
+  } | null>(null);
   const didDragMoveRef = useRef(false);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -531,11 +653,10 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
 
   const activeMeta = PORTALS.find((p) => p.id === focusedPortal) || null;
 
-  // Compute map transform: when focused on a portal, fly smoothly toward it!
   let mapTransformStyle: string;
   if (activeMeta) {
-    const offsetX = (50 - activeMeta.xPct) * 0.72;
-    const offsetY = (50 - activeMeta.yPct) * 0.72;
+    const offsetX = (50 - activeMeta.xPct) * 0.7;
+    const offsetY = (50 - activeMeta.yPct) * 0.7;
     mapTransformStyle = `translate(${offsetX}%, ${offsetY}%) scale(1.85)`;
   } else {
     mapTransformStyle = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
@@ -562,22 +683,22 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
 
   return (
     <div className={styles.stage}>
-      {/* Layer 1: Cosmic Violet Nebula */}
+      {/* Layer 1: Exact spideytracker.net Deep Violet Nebula Backdrop */}
       <div className={styles.nebulaLayer} />
 
-      {/* Layer 2: Far Parallax Web */}
+      {/* Layer 2: Far Parallax Subtle Web */}
       <div
         className={styles.parallaxFar}
         style={{
-          transform: `translate(${pan.x * 0.36}px, ${pan.y * 0.36}px) scale(${
-            1.28 + (zoom - 1) * 0.25
-          }) rotate(6deg)`,
+          transform: `translate(${pan.x * 0.35}px, ${pan.y * 0.35}px) scale(${
+            1.35 + (zoom - 1) * 0.25
+          }) rotate(12deg)`,
         }}
       >
-        <SpiderWebSvg />
+        <SpiderWebSvg maskPortals={false} />
       </div>
 
-      {/* Layer 3: Interactive Pan/Zoom Crimson Web Map + Hexagonal Portals */}
+      {/* Layer 3: Interactive Pan/Zoom Crimson Cobweb Map + Live-Action Spider-Man Portals */}
       <div
         className={`${styles.mapViewport} ${
           isDragging ? styles.mapViewportDragging : ""
@@ -632,11 +753,11 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                       : ""
                   }`}
                   style={{
-                    width: `clamp(${Math.round(portal.size * 0.62)}px, ${
-                      portal.size / 11.5
+                    width: `clamp(${Math.round(portal.size * 0.65)}px, ${
+                      portal.size / 11.2
                     }vw, ${portal.size}px)`,
-                    height: `clamp(${Math.round(portal.size * 0.62)}px, ${
-                      portal.size / 11.5
+                    height: `clamp(${Math.round(portal.size * 0.65)}px, ${
+                      portal.size / 11.2
                     }vw, ${portal.size}px)`,
                   }}
                 >
@@ -644,13 +765,15 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                     className={styles.portalGlowRing}
                     style={{ background: portal.glowColor }}
                   />
-                  <PortalArtwork id={portal.id} isPlaying={isPlaying} />
+                  <PortalArtwork portal={portal} isPlaying={isPlaying} />
                 </div>
 
                 <div className={styles.portalLabelTag}>
-                  <span className={styles.portalEarthCode}>{portal.earth}</span>
+                  <span className={styles.portalEarthCode}>
+                    {portal.earth} · {portal.zhLabel}
+                  </span>
                   <span className={styles.portalSubTitle}>
-                    {portal.location} · {portal.zhLabel}
+                    {portal.heroName}
                   </span>
                 </div>
               </div>
@@ -659,18 +782,18 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
         </div>
       </div>
 
-      {/* Layer 4: Post-processing Vignette & CRT Scanlines */}
+      {/* Layer 4: Exact spideytracker.net Vignette & CRT Scanlines */}
       <div className={styles.vignetteOverlay} />
       {crtEnabled && <div className={styles.scanlineOverlay} />}
 
-      {/* Top-Left Corner Web-Anchored HUD Button (Reset / CRT FX) */}
+      {/* Top-Left Corner Web-Anchored HUD Button (Exact spideytracker.net style) */}
       <div className={styles.topLeftCorner}>
-        <svg className={styles.cornerWebSvg} viewBox="0 0 150 110" preserveAspectRatio="none">
+        <svg className={styles.cornerWebSvg} viewBox="0 0 180 120" preserveAspectRatio="none">
           <path
-            d="M0,18 L140,0 M18,0 L0,104 M0,56 L92,0 M36,36 L112,20 M16,66 L64,46"
+            d="M0,12 L175,0 M16,0 L0,115 M0,54 L96,0 M46,16 L128,4 M14,72 L76,34"
             fill="none"
             stroke="#ff07e8"
-            strokeWidth="3.2"
+            strokeWidth="2.8"
           />
         </svg>
         <button
@@ -682,7 +805,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
               setFocusedPortal(null);
             } else {
               setPan({ x: 0, y: 0 });
-              setZoom(1.06);
+              setZoom(1.04);
               setCrtEnabled((v) => !v);
             }
           }}
@@ -693,14 +816,14 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
         </button>
       </div>
 
-      {/* Top-Right Corner Web-Anchored Banner (Netease Login / Profile) */}
+      {/* Top-Right Corner Web-Anchored Banner (Exact spideytracker.net WATCH TRAILER truss) */}
       <div className={styles.topRightCorner}>
-        <svg className={styles.cornerWebSvg} viewBox="0 0 340 120" preserveAspectRatio="none">
+        <svg className={styles.cornerWebSvg} viewBox="0 0 360 130" preserveAspectRatio="none">
           <path
-            d="M120,0 L340,78 M235,0 L340,115 M160,12 L340,34 M270,0 L240,62 M298,42 L340,22"
+            d="M80,0 L360,86 M220,0 L360,126 M130,6 L360,38 M265,0 L230,68 M312,50 L360,24 M195,28 L295,64"
             fill="none"
             stroke="#ff07e8"
-            strokeWidth="3.4"
+            strokeWidth="2.8"
           />
         </svg>
         <button
@@ -740,33 +863,46 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                   <span className={styles.statusPill}>解析播放源...</span>
                 )}
                 {audioStatus === "ready" && playableInfo?.isTrial && (
-                  <span className={`${styles.statusPill} ${styles.statusPillWarn}`}>
-                    VIP 试听片段 ({Math.round((playableInfo.trialEnd || 30) - (playableInfo.trialStart || 0))}s)
+                  <span
+                    className={`${styles.statusPill} ${styles.statusPillWarn}`}
+                  >
+                    VIP 试听片段 (
+                    {Math.round(
+                      (playableInfo.trialEnd || 30) -
+                        (playableInfo.trialStart || 0)
+                    )}
+                    s)
                   </span>
                 )}
-                {audioStatus === "ready" && !playableInfo?.isTrial && playableInfo?.br ? (
+                {audioStatus === "ready" &&
+                !playableInfo?.isTrial &&
+                playableInfo?.br ? (
                   <span className={styles.statusPill}>
                     {Math.round(playableInfo.br / 1000)}kbps
                     {usingProxy ? " · 代理通道" : " · 完整版"}
                   </span>
                 ) : null}
                 {audioStatus === "error" && (
-                  <span className={`${styles.statusPill} ${styles.statusPillErr}`}>
+                  <span
+                    className={`${styles.statusPill} ${styles.statusPillErr}`}
+                  >
                     {audioError || "播放失败"}
                   </span>
                 )}
               </div>
             </div>
 
-            {audioStatus === "error" && playableInfo?.proxyUrl && !usingProxy && (
-              <button
-                type="button"
-                className={styles.cyberBtnSecondary}
-                onClick={onSwitchToProxy}
-              >
-                切代理播放
-              </button>
-            )}
+            {audioStatus === "error" &&
+              playableInfo?.proxyUrl &&
+              !usingProxy && (
+                <button
+                  type="button"
+                  className={styles.cyberBtnSecondary}
+                  onClick={onSwitchToProxy}
+                >
+                  切代理播放
+                </button>
+              )}
 
             <button
               type="button"
@@ -841,10 +977,18 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
 
           <div className={styles.portalFrame}>
             <div className={styles.earthTag3D}>
-              <span className={styles.earthTagTitle}>{activeMeta.earth}</span>
-              <span className={styles.earthTagLoc}>
-                {activeMeta.location} · {activeMeta.zhLabel}
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={activeMeta.imageSrc}
+                alt={activeMeta.heroName}
+                className={styles.earthTagThumb}
+              />
+              <div>
+                <span className={styles.earthTagTitle}>{activeMeta.earth}</span>
+                <span className={styles.earthTagLoc}>
+                  {activeMeta.heroName} · {activeMeta.zhLabel}
+                </span>
+              </div>
             </div>
 
             <button
@@ -857,7 +1001,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
             </button>
 
             <div className={styles.portalBody}>
-              {/* EARTH-1610: TRACK SEARCH */}
+              {/* EARTH-199999: TRACK SEARCH (TOM HOLLAND) */}
               {focusedPortal === "search" && (
                 <>
                   <div className={styles.cyberSearchRow}>
@@ -899,7 +1043,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                     <div className={styles.emptyNotice}>
                       输入歌名或点击上方推荐标签，即可直接检索网易云日语曲库并播放。
                       <br />
-                      点击任意歌曲会自动播放并进入 EARTH-616B 歌词与 AI 空耳舞台！
+                      点击任意歌曲会自动播放并进入歌词与 AI 空耳舞台！
                     </div>
                   ) : (
                     <div className={styles.trackGrid}>
@@ -944,7 +1088,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                 </>
               )}
 
-              {/* EARTH-928: MY PLAYLISTS */}
+              {/* EARTH-96283: MY PLAYLISTS (TOBEY MAGUIRE) */}
               {focusedPortal === "playlists" && (
                 <>
                   {!profile ? (
@@ -960,7 +1104,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                           if (!qrImg) onStartQrLogin();
                         }}
                       >
-                        前往 EARTH-65 扫码登录
+                        前往扫码登录网易云
                       </button>
                     </div>
                   ) : activePlaylistId ? (
@@ -997,7 +1141,9 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                               />
                             )}
                             <div className={styles.trackMeta}>
-                              <div className={styles.trackTitle}>{song.name}</div>
+                              <div className={styles.trackTitle}>
+                                {song.name}
+                              </div>
                               <div className={styles.trackArtist}>
                                 {song.ar?.map((a) => a.name).join(" / ")}
                               </div>
@@ -1035,7 +1181,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                 </>
               )}
 
-              {/* EARTH-616B: LYRICS & AI KONGER STAGE */}
+              {/* EARTH-120703: LYRICS & AI STAGE (ANDREW GARFIELD) */}
               {focusedPortal === "lyrics" && (
                 <>
                   {!selectedSong ? (
@@ -1048,7 +1194,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                         style={{ marginTop: 14 }}
                         onClick={() => setFocusedPortal("search")}
                       >
-                        前往 EARTH-1610 选一首歌
+                        前往搜歌选一首曲目
                       </button>
                     </div>
                   ) : (
@@ -1063,7 +1209,13 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                           </div>
                         </div>
 
-                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: 8,
+                            flexWrap: "wrap",
+                          }}
+                        >
                           <button
                             type="button"
                             className={`${styles.cyberBtnSecondary} ${
@@ -1122,7 +1274,10 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                         </div>
                       )}
 
-                      <div className={styles.lyricsScrollBox} ref={lyricsScrollRef}>
+                      <div
+                        className={styles.lyricsScrollBox}
+                        ref={lyricsScrollRef}
+                      >
                         {parsedLyrics.length === 0 ? (
                           <div className={styles.emptyNotice}>
                             暂无滚动歌词（纯音乐或网易云未收录歌词）
@@ -1163,7 +1318,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                 </>
               )}
 
-              {/* EARTH-65: NETEASE LINK & SETTINGS */}
+              {/* NO WAY HOME TRIO: NETEASE LINK & SETTINGS */}
               {focusedPortal === "settings" && (
                 <div className={styles.settingsGrid}>
                   <div className={styles.settingsCard}>
@@ -1214,7 +1369,11 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                       <div className={styles.qrBox}>
                         {qrImg ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={qrImg} alt="Netease QR" className={styles.qrImg} />
+                          <img
+                            src={qrImg}
+                            alt="Netease QR"
+                            className={styles.qrImg}
+                          />
                         ) : (
                           <div style={{ fontSize: 13, color: "#96e0f7" }}>
                             点击下方按钮生成网易云 App 扫码二维码
@@ -1235,12 +1394,22 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                   </div>
 
                   <div className={styles.settingsCard}>
-                    <div className={styles.settingsTitle}>播放音质 & AI 配置</div>
+                    <div className={styles.settingsTitle}>
+                      播放音质 & AI 配置
+                    </div>
                     <div>
-                      <div style={{ fontSize: 12, color: "#96e0f7", marginBottom: 6 }}>
+                      <div
+                        style={{
+                          fontSize: 12,
+                          color: "#96e0f7",
+                          marginBottom: 6,
+                        }}
+                      >
                         优先音质（自动降级保证可播）
                       </div>
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <div
+                        style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
+                      >
                         {(
                           [
                             ["auto", "自动最佳"],
@@ -1264,8 +1433,15 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                     </div>
 
                     <div>
-                      <div style={{ fontSize: 12, color: "#96e0f7", marginBottom: 6 }}>
-                        DeepSeek API Key（选填，仅保存在你本地浏览器，用于 AI 空耳）
+                      <div
+                        style={{
+                          fontSize: 12,
+                          color: "#96e0f7",
+                          marginBottom: 6,
+                        }}
+                      >
+                        DeepSeek API Key（选填，仅保存在你本地浏览器，用于 AI
+                        空耳）
                       </div>
                       <div style={{ display: "flex", gap: 8 }}>
                         <input
