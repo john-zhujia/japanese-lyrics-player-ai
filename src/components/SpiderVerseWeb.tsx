@@ -9,6 +9,7 @@ import type {
   SongItem,
 } from "@/utils/api";
 import type { LyricLine } from "@/utils/lrcParser";
+import { isMetadataLyricLine } from "@/utils/jpPhonetics";
 
 export type PortalId = "search" | "playlists" | "lyrics" | "settings";
 
@@ -510,8 +511,8 @@ export interface SpiderVerseWebProps {
   kongerLyrics: string[];
   activeLineIndex: number;
   isGenerating: boolean;
-  generationMode: "konger" | "romaji";
-  setGenerationMode: (m: "konger" | "romaji") => void;
+  generationMode: "konger" | "pinyin" | "romaji";
+  setGenerationMode: (m: "konger" | "pinyin" | "romaji") => void;
   clearKonger: () => void;
   onGenerateKonger: () => void;
   onLyricClick: (time: number) => void;
@@ -662,10 +663,12 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
     mapTransformStyle = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
   }
 
-  const findTranslation = (time: number): string => {
-    if (translatedLyrics.length === 0) return "";
+  const findTranslation = (time: number, origText: string): string => {
+    if (translatedLyrics.length === 0 || isMetadataLyricLine(origText)) {
+      return "";
+    }
     let best = "";
-    let minDiff = 1.6;
+    let minDiff = 0.5;
     for (const line of translatedLyrics) {
       const diff = Math.abs(line.time - time);
       if (diff < minDiff) {
@@ -1245,12 +1248,20 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                                 ? styles.cyberBtnActive
                                 : ""
                             }`}
-                            onClick={() => {
-                              setGenerationMode("konger");
-                              clearKonger();
-                            }}
+                            onClick={() => setGenerationMode("konger")}
                           >
-                            中文空耳
+                            精准空耳
+                          </button>
+                          <button
+                            type="button"
+                            className={`${styles.cyberBtnSecondary} ${
+                              generationMode === "pinyin"
+                                ? styles.cyberBtnActive
+                                : ""
+                            }`}
+                            onClick={() => setGenerationMode("pinyin")}
+                          >
+                            汉语拼音
                           </button>
                           <button
                             type="button"
@@ -1259,10 +1270,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                                 ? styles.cyberBtnActive
                                 : ""
                             }`}
-                            onClick={() => {
-                              setGenerationMode("romaji");
-                              clearKonger();
-                            }}
+                            onClick={() => setGenerationMode("romaji")}
                           >
                             罗马音
                           </button>
@@ -1273,10 +1281,9 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                             onClick={onGenerateKonger}
                           >
                             {isGenerating
-                              ? "AI 生成中..."
-                              : generationMode === "romaji" &&
-                                nativeRomalrc.length > 0
-                              ? "自带罗马音"
+                              ? "AI 精校中..."
+                              : nativeRomalrc.length > 0
+                              ? "AI 精校 ✨"
                               : "AI 生成 ✨"}
                           </button>
                         </div>
@@ -1306,7 +1313,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                           </div>
                         ) : (
                           parsedLyrics.map((line, idx) => {
-                            const trans = findTranslation(line.time);
+                            const trans = findTranslation(line.time, line.text);
                             return (
                               <div
                                 key={`${line.time}-${idx}`}

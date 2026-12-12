@@ -22,6 +22,10 @@ import {
   type SongItem,
 } from "@/utils/api";
 import { parseLrc, type LyricLine } from "@/utils/lrcParser";
+import {
+  convertRomajiLine,
+  isMetadataLyricLine,
+} from "@/utils/jpPhonetics";
 import SakuraParticles from "@/components/SakuraParticles";
 import ChibiMascot from "@/components/ChibiMascot";
 import ClickEffect from "@/components/ClickEffect";
@@ -29,6 +33,40 @@ import SpiderVerseWeb, { type PortalId } from "@/components/SpiderVerseWeb";
 import { ALL_CHIBI_IMAGES } from "@/utils/chibis";
 
 type DimensionMode = "spiderverse" | "yuzusoft";
+export type SingAlongMode = "konger" | "pinyin" | "romaji";
+
+function alignRomalrcToLyrics(
+  parsedLyrics: LyricLine[],
+  nativeRomalrc: LyricLine[]
+): string[] {
+  if (nativeRomalrc.length === 0) return [];
+  return parsedLyrics.map((pl) => {
+    if (isMetadataLyricLine(pl.text)) return "";
+    let bestText = "";
+    let minDiff = 0.55;
+    for (const r of nativeRomalrc) {
+      const diff = Math.abs(r.time - pl.time);
+      if (diff < minDiff) {
+        minDiff = diff;
+        bestText = r.text;
+      }
+    }
+    return bestText;
+  });
+}
+
+function buildInstantSingAlong(
+  parsedLyrics: LyricLine[],
+  nativeRomalrc: LyricLine[],
+  mode: SingAlongMode
+): string[] {
+  const aligned = alignRomalrcToLyrics(parsedLyrics, nativeRomalrc);
+  if (aligned.length === 0) return [];
+  if (mode === "romaji") return aligned;
+  return aligned.map((roma) =>
+    roma ? convertRomajiLine(roma, mode) : ""
+  );
+}
 
 const YUZU_BGS = [
   "/cover_1.jpg",
@@ -99,7 +137,7 @@ export default function Home() {
   const [nativeRomalrc, setNativeRomalrc] = useState<LyricLine[]>([]);
   const [kongerLyrics, setKongerLyrics] = useState<string[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generationMode, setGenerationMode] = useState<"konger" | "romaji">(
+  const [generationMode, setGenerationMode] = useState<SingAlongMode>(
     "konger"
   );
   const [activeLineIndex, setActiveLineIndex] = useState(-1);
@@ -252,10 +290,19 @@ export default function Home() {
 
       if (reqId !== songReqIdRef.current) return;
 
+      const nextParsed = parseLrc(lyricData.lrc);
+      const nextTrans = parseLrc(lyricData.tlyric);
+      const nextRoma = lyricData.romalrc ? parseLrc(lyricData.romalrc) : [];
+
       setPlayableInfo(playRes);
-      setParsedLyrics(parseLrc(lyricData.lrc));
-      setTranslatedLyrics(parseLrc(lyricData.tlyric));
-      setNativeRomalrc(lyricData.romalrc ? parseLrc(lyricData.romalrc) : []);
+      setParsedLyrics(nextParsed);
+      setTranslatedLyrics(nextTrans);
+      setNativeRomalrc(nextRoma);
+
+      // Instant 0ms acoustic sing-along from Netease official romalrc (no API key needed!)
+      if (nextRoma.length > 0) {
+        setKongerLyrics(buildInstantSingAlong(nextParsed, nextRoma, generationMode));
+      }
 
       if (playRes.playable && (playRes.proxyUrl || playRes.url)) {
         // Prefer direct HTTPS first; if Netease CDN fails/403s, audio onError automatically switches to proxyUrl
@@ -311,33 +358,36 @@ export default function Home() {
     }
   };
 
-  const handleGenerateKonger = async (mode = generationMode) => {
+  const handleChangeSingAlongMode = (nextMode: SingAlongMode) => {
+    setGenerationMode(nextMode);
+    if (nativeRomalrc.length > 0 && parsedLyrics.length > 0) {
+      setKongerLyrics(buildInstantSingAlong(parsedLyrics, nativeRomalrc, nextMode));
+    } else {
+      setKongerLyrics([]);
+    }
+  };
+
+  const handleGenerateKonger = async (
+    mode: SingAlongMode = generationMode,
+    forceAi = false
+  ) => {
     if (parsedLyrics.length === 0) return;
 
-    if (mode === "romaji" && nativeRomalrc.length > 0) {
-      const mapped = parsedLyrics.map((pl) => {
-        let closest = nativeRomalrc[0];
-        let minDiff = 9999;
-        for (const r of nativeRomalrc) {
-          const diff = Math.abs(r.time - pl.time);
-          if (diff < minDiff) {
-            minDiff = diff;
-            closest = r;
-          }
-        }
-        return minDiff < 2.0 ? closest.text : "";
-      });
-      setKongerLyrics(mapped);
+    // If not explicitly requesting AI polish and official romalrc exists, apply instant phonetic engine
+    if (!forceAi && nativeRomalrc.length > 0 && kongerLyrics.length === 0) {
+      setKongerLyrics(buildInstantSingAlong(parsedLyrics, nativeRomalrc, mode));
       return;
     }
 
     setIsGenerating(true);
     try {
+      const alignedRomaji = alignRomalrcToLyrics(parsedLyrics, nativeRomalrc);
       const res = await fetch("/api/konger", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           lyrics: parsedLyrics.map((l) => l.text),
+          romalrc: alignedRomaji.length > 0 ? alignedRomaji : undefined,
           mode,
           customApiKey: deepSeekKey || undefined,
         }),
@@ -581,9 +631,9 @@ export default function Home() {
           activeLineIndex={activeLineIndex}
           isGenerating={isGenerating}
           generationMode={generationMode}
-          setGenerationMode={setGenerationMode}
+          setGenerationMode={handleChangeSingAlongMode}
           clearKonger={() => setKongerLyrics([])}
-          onGenerateKonger={() => handleGenerateKonger()}
+          onGenerateKonger={() => handleGenerateKonger(generationMode, true)}
           onLyricClick={handleLyricClick}
           lyricsScrollRef={lyricsScrollRef}
           qrImg={qrImg}
@@ -788,34 +838,36 @@ export default function Home() {
                     className={`${styles.modeBtn} ${
                       generationMode === "konger" ? styles.modeActive : ""
                     }`}
-                    onClick={() => {
-                      setGenerationMode("konger");
-                      setKongerLyrics([]);
-                    }}
+                    onClick={() => handleChangeSingAlongMode("konger")}
                   >
-                    中文空耳
+                    精准空耳
+                  </button>
+                  <button
+                    className={`${styles.modeBtn} ${
+                      generationMode === "pinyin" ? styles.modeActive : ""
+                    }`}
+                    onClick={() => handleChangeSingAlongMode("pinyin")}
+                  >
+                    汉语拼音
                   </button>
                   <button
                     className={`${styles.modeBtn} ${
                       generationMode === "romaji" ? styles.modeActive : ""
                     }`}
-                    onClick={() => {
-                      setGenerationMode("romaji");
-                      setKongerLyrics([]);
-                    }}
+                    onClick={() => handleChangeSingAlongMode("romaji")}
                   >
                     罗马音
                   </button>
                 </div>
                 <button
                   className={styles.generateBtn}
-                  onClick={() => handleGenerateKonger()}
+                  onClick={() => handleGenerateKonger(generationMode, true)}
                   disabled={isGenerating || parsedLyrics.length === 0}
                 >
                   {isGenerating
-                    ? "生成中..."
-                    : generationMode === "romaji" && nativeRomalrc.length > 0
-                    ? "显示自带罗马音"
+                    ? "AI 精校中..."
+                    : nativeRomalrc.length > 0
+                    ? "AI 精校 ✨"
                     : "AI 生成 ✨"}
                 </button>
               </div>
