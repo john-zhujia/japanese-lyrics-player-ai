@@ -1,7 +1,8 @@
 .main {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   padding: 16px;
   padding-top: max(16px, env(safe-area-inset-top));
   padding-bottom: max(16px, env(safe-area-inset-bottom));
@@ -220,23 +221,26 @@
 .lyricsView {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  height: 100%;
-  padding-bottom: 120px;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: calc(122px + env(safe-area-inset-bottom, 0px));
 }
 
 .lyricsHeader {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  position: sticky;
-  top: 0;
+  gap: 8px;
+  flex-shrink: 0;
   z-index: 50;
-  background-color: rgba(15, 17, 21, 0.85);
+  background-color: rgba(15, 17, 21, 0.82);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  padding: 16px 0;
-  margin: -16px 0 0 0;
+  padding: 10px 12px;
+  border-radius: 14px;
 }
 
 .backBtn {
@@ -285,24 +289,31 @@
 }
 
 .lyricsScroll {
+  position: relative;
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   font-size: 18px;
-  line-height: 1.8;
-  padding: 50% 0; /* Add padding for centering active line */
+  line-height: 1.7;
+  padding: 36% 10px; /* Center active line cleanly on mobile & desktop */
   scroll-behavior: smooth;
 }
 
 .lyricLine {
-  margin-bottom: 24px;
-  opacity: 0.4;
+  margin-bottom: 20px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  opacity: 0.45;
   transition: all 0.3s;
   text-align: center;
 }
 
 .lyricLineActive {
   opacity: 1;
-  transform: scale(1.05);
+  transform: scale(1.04);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 4px 16px rgba(236, 72, 153, 0.18);
 }
 
 /* Make lyrics darker and bolder */
@@ -426,4 +437,63 @@
 }
 [data-theme='violet'] .bgDimmed .bgOverlay {
   background: rgba(0, 0, 0, 0.75) !important;
+}
+
+@media (max-width: 640px) {
+  .main {
+    padding: 10px;
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .header {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+  }
+
+  .headerTop {
+    gap: 8px;
+  }
+
+  .headerTop h1 {
+    font-size: 16px;
+  }
+
+  .loginBtn {
+    padding: 6px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .backBtn,
+  .generateBtn {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .modeBtn {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .lyricsScroll {
+    font-size: 16px;
+    padding: 34% 6px;
+  }
+
+  .kongerLyric {
+    font-size: 17px;
+  }
+
+  .playerArea {
+    padding: 10px 14px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .playPauseBtn {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
 }

@@ -843,7 +843,11 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
 
       {/* Persistent Floating Mini-Player whenever a song is loaded */}
       {selectedSong && (
-        <div className={styles.miniPlayer}>
+        <div
+          className={`${styles.miniPlayer} ${
+            focusedPortal ? styles.miniPlayerCompact : ""
+          }`}
+        >
           <div className={styles.miniTopRow}>
             {selectedSong.al?.picUrl && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -856,7 +860,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
             <div className={styles.miniSongInfo}>
               <div className={styles.miniSongTitle}>{selectedSong.name}</div>
               <div className={styles.miniSongSub}>
-                <span>
+                <span className={styles.miniArtistText}>
                   {selectedSong.ar?.map((a) => a.name).join(" / ") || "Unknown"}
                 </span>
                 {audioStatus === "loading" && (
@@ -866,7 +870,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                   <span
                     className={`${styles.statusPill} ${styles.statusPillWarn}`}
                   >
-                    VIP 试听片段 (
+                    VIP 试听 (
                     {Math.round(
                       (playableInfo.trialEnd || 30) -
                         (playableInfo.trialStart || 0)
@@ -879,7 +883,7 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                 playableInfo?.br ? (
                   <span className={styles.statusPill}>
                     {Math.round(playableInfo.br / 1000)}kbps
-                    {usingProxy ? " · 代理通道" : " · 完整版"}
+                    {usingProxy ? " · 代理" : ""}
                   </span>
                 ) : null}
                 {audioStatus === "error" && (
@@ -890,6 +894,16 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                   </span>
                 )}
               </div>
+              {focusedPortal !== "lyrics" &&
+                activeLineIndex >= 0 &&
+                parsedLyrics[activeLineIndex]?.text && (
+                  <div
+                    className={styles.miniLiveLyric}
+                    onClick={() => setFocusedPortal("lyrics")}
+                  >
+                    ♪ {parsedLyrics[activeLineIndex].text}
+                  </div>
+                )}
             </div>
 
             {audioStatus === "error" &&
@@ -940,7 +954,11 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
       )}
 
       {/* Bottom-Center Spider-Verse Emblem (Secret 6-click on letter "S") */}
-      <div className={styles.bottomBrand}>
+      <div
+        className={`${styles.bottomBrand} ${
+          focusedPortal ? styles.bottomBrandHiddenMobile : ""
+        }`}
+      >
         <div className={styles.brandTitle}>
           <span
             className={`${styles.secretLetter} ${
@@ -961,7 +979,9 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
       {/* Focused Portal Panel Overlay */}
       {focusedPortal && activeMeta && (
         <div
-          className={styles.portalBackdrop}
+          className={`${styles.portalBackdrop} ${
+            selectedSong ? styles.portalBackdropWithPlayer : ""
+          }`}
           onClick={(e) => {
             if (e.target === e.currentTarget) setFocusedPortal(null);
           }}
@@ -975,7 +995,11 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
             ‹
           </button>
 
-          <div className={styles.portalFrame}>
+          <div
+            className={`${styles.portalFrame} ${
+              focusedPortal === "lyrics" ? styles.portalFrameLyrics : ""
+            }`}
+          >
             <div className={styles.earthTag3D}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -1000,7 +1024,11 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
               ×
             </button>
 
-            <div className={styles.portalBody}>
+            <div
+              className={`${styles.portalBody} ${
+                focusedPortal === "lyrics" ? styles.portalBodyLyrics : ""
+              }`}
+            >
               {/* EARTH-199999: TRACK SEARCH (TOM HOLLAND) */}
               {focusedPortal === "search" && (
                 <>
@@ -1200,22 +1228,16 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                   ) : (
                     <>
                       <div className={styles.lyricsTopBar}>
-                        <div>
-                          <div style={{ fontWeight: 700, fontSize: 17 }}>
+                        <div className={styles.lyricsSongMeta}>
+                          <div className={styles.lyricsSongTitle}>
                             {selectedSong.name}
                           </div>
-                          <div style={{ fontSize: 12, color: "#96e0f7" }}>
+                          <div className={styles.lyricsSongArtist}>
                             {selectedSong.ar?.map((a) => a.name).join(" / ")}
                           </div>
                         </div>
 
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: 8,
-                            flexWrap: "wrap",
-                          }}
-                        >
+                        <div className={styles.lyricsToolbarBtns}>
                           <button
                             type="button"
                             className={`${styles.cyberBtnSecondary} ${
@@ -1254,8 +1276,8 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                               ? "AI 生成中..."
                               : generationMode === "romaji" &&
                                 nativeRomalrc.length > 0
-                              ? "显示自带罗马音"
-                              : "DeepSeek AI 生成 ✨"}
+                              ? "自带罗马音"
+                              : "AI 生成 ✨"}
                           </button>
                         </div>
                       </div>

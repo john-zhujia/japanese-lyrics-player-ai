@@ -432,6 +432,49 @@ export default function Home() {
     }
   };
 
+  const scrollActiveLyricIntoCenter = useCallback(
+    (index: number, behavior: ScrollBehavior = "smooth") => {
+      const container = lyricsScrollRef.current;
+      if (!container || index < 0) return;
+      const lineEl = container.children[index] as HTMLElement | undefined;
+      if (!lineEl) return;
+      const containerRect = container.getBoundingClientRect();
+      const lineRect = lineEl.getBoundingClientRect();
+      if (containerRect.height <= 0) return;
+      const targetTop =
+        container.scrollTop +
+        (lineRect.top - containerRect.top) -
+        containerRect.height / 2 +
+        lineRect.height / 2;
+      container.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior,
+      });
+    },
+    []
+  );
+
+  // Keep active lyric centered whenever the active line changes, or when opening lyrics / shifting dimensions
+  useEffect(() => {
+    if (activeLineIndex < 0) return;
+    const isLyricsVisible =
+      (dimension === "spiderverse" && focusedPortal === "lyrics") ||
+      (dimension === "yuzusoft" && showYuzuLyrics);
+    if (!isLyricsVisible) return;
+    const rafId = requestAnimationFrame(() => {
+      scrollActiveLyricIntoCenter(activeLineIndex, "smooth");
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [
+    activeLineIndex,
+    focusedPortal,
+    dimension,
+    showYuzuLyrics,
+    parsedLyrics.length,
+    kongerLyrics.length,
+    scrollActiveLyricIntoCenter,
+  ]);
+
   const handleTimeUpdate = () => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -449,20 +492,6 @@ export default function Home() {
 
     if (newIndex !== activeLineIndex) {
       setActiveLineIndex(newIndex);
-      const container = lyricsScrollRef.current;
-      if (container && newIndex !== -1) {
-        const lineEl = container.children[newIndex] as HTMLElement | undefined;
-        if (lineEl) {
-          const targetTop =
-            lineEl.offsetTop -
-            container.clientHeight / 2 +
-            lineEl.clientHeight / 2;
-          container.scrollTo({
-            top: Math.max(0, targetTop),
-            behavior: "smooth",
-          });
-        }
-      }
     }
   };
 
