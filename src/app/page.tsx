@@ -1,120 +1,220 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import styles from "./page.module.css";
-import { 
-  searchSongs, getLyric, getSongUrl, createQrKey, createQrImage, checkQrStatus,
-  getLoginStatus, getUserPlaylists, getPlaylistTracks
+import spiderStyles from "@/components/SpiderVerseWeb.module.css";
+import {
+  searchSongs,
+  getLyric,
+  getPlayableSong,
+  createQrKey,
+  createQrImage,
+  checkQrStatus,
+  getLoginStatus,
+  logoutNetease,
+  getUserPlaylists,
+  getPlaylistTracks,
+  getStoredDeepSeekKey,
+  setStoredDeepSeekKey,
+  type LoginProfile,
+  type PlaylistItem,
+  type PlayableSongResult,
+  type SongItem,
 } from "@/utils/api";
-import { parseLrc, LyricLine } from "@/utils/lrcParser";
+import { parseLrc, type LyricLine } from "@/utils/lrcParser";
 import SakuraParticles from "@/components/SakuraParticles";
 import ChibiMascot from "@/components/ChibiMascot";
 import ClickEffect from "@/components/ClickEffect";
+import SpiderVerseWeb, { type PortalId } from "@/components/SpiderVerseWeb";
+import { ALL_CHIBI_IMAGES } from "@/utils/chibis";
+
+type DimensionMode = "spiderverse" | "yuzusoft";
+
+const YUZU_BGS = [
+  "/cover_1.jpg",
+  "/cover_2.jpg",
+  "/cover_3.jpg",
+  "/cover_4.jpg",
+  "/cover_5.jpg",
+  "/cover_6.jpg",
+  "/cover_7.jpg",
+];
+
+const CHIBI_IMAGES = ALL_CHIBI_IMAGES;
+
+const SECRET_REQUIRED_CLICKS = 6;
 
 export default function Home() {
+  // Always boot into Spider-Verse front! Secret 6-click unlocks Yuzusoft dimension.
+  const [dimension, setDimension] = useState<DimensionMode>("spiderverse");
+  const [glitchBanner, setGlitchBanner] = useState<{
+    title: string;
+    sub: string;
+  } | null>(null);
+  const [secretClicks, setSecretClicks] = useState(0);
+  const secretResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Spider-Verse portal state
+  const [focusedPortal, setFocusedPortal] = useState<PortalId | null>(null);
+
+  // Yuzusoft mode state
   const [activeTab, setActiveTab] = useState<"search" | "playlists">("search");
-  
+  const [showYuzuLyrics, setShowYuzuLyrics] = useState(false);
+  const [yuzuBgIndex, setYuzuBgIndex] = useState(0);
+
   // Search state
   const [keyword, setKeyword] = useState("");
-  const [songs, setSongs] = useState<any[]>([]);
-  
-  // Playlist state
-  const [userId, setUserId] = useState<number | null>(null);
-  const [playlists, setPlaylists] = useState<any[]>([]);
-  const [playlistTracks, setPlaylistTracks] = useState<any[]>([]);
+  const [songs, setSongs] = useState<SongItem[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+
+  // Account & Playlist state
+  const [profile, setProfile] = useState<LoginProfile | null>(null);
+  const [playlists, setPlaylists] = useState<PlaylistItem[]>([]);
+  const [playlistTracks, setPlaylistTracks] = useState<SongItem[]>([]);
   const [activePlaylistId, setActivePlaylistId] = useState<number | null>(null);
-  
-  // Player state
-  const [selectedSong, setSelectedSong] = useState<any>(null);
-  const [songUrl, setSongUrl] = useState("");
+
+  // Player & reliable audio state
+  const [selectedSong, setSelectedSong] = useState<SongItem | null>(null);
+  const [playableInfo, setPlayableInfo] = useState<PlayableSongResult | null>(
+    null
+  );
+  const [activeAudioSrc, setActiveAudioSrc] = useState("");
+  const [usingProxy, setUsingProxy] = useState(false);
+  const [audioStatus, setAudioStatus] = useState<
+    "idle" | "loading" | "ready" | "error"
+  >("idle");
+  const [audioError, setAudioError] = useState("");
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  
-  // Lyrics state
+  const [quality, setQuality] = useState<
+    "auto" | "exhigh" | "higher" | "standard"
+  >("auto");
+  const shouldAutoPlayRef = useRef(false);
+  const songReqIdRef = useRef(0);
+
+  // Lyrics & AI state
   const [parsedLyrics, setParsedLyrics] = useState<LyricLine[]>([]);
+  const [translatedLyrics, setTranslatedLyrics] = useState<LyricLine[]>([]);
   const [nativeRomalrc, setNativeRomalrc] = useState<LyricLine[]>([]);
   const [kongerLyrics, setKongerLyrics] = useState<string[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generationMode, setGenerationMode] = useState<"konger" | "romaji">("konger");
+  const [generationMode, setGenerationMode] = useState<"konger" | "romaji">(
+    "konger"
+  );
   const [activeLineIndex, setActiveLineIndex] = useState(-1);
-  const theme = "yuzusoft"; // Hardcoded pure Yuzusoft theme
-  const [yuzuBgIndex, setYuzuBgIndex] = useState(0);
-  
-  const yuzuBgs = [
-    '/cover_1.jpg', // Dracu-Riot!
-    '/cover_2.jpg', // Sanoba Witch
-    '/cover_3.jpg', // Riddle Joker
-    '/cover_4.jpg', // Cafe Stella
-    '/cover_5.jpg', // LimeLight Lemonade Jam
-    '/cover_6.jpg', // Senren Banka
-    '/cover_7.jpg'  // Parquet
-  ];
-  
-  // 12 official Yuzusoft Q-version SD chibis (from Safebooru, drawn by Komowata Haruka)
-  const chibiImages = Array.from({ length: 12 }).map((_, i) => `/chibi_${i + 1}.png`);
-  
+  const [deepSeekKey, setDeepSeekKey] = useState("");
+
+  // QR Login state
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [qrImg, setQrImg] = useState("");
+  const [qrStatus, setQrStatus] = useState("");
+  const qrTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
   const audioRef = useRef<HTMLAudioElement>(null);
   const lyricsScrollRef = useRef<HTMLDivElement>(null);
 
-  // Login state
-  const [showLogin, setShowLogin] = useState(false);
-  const [qrImg, setQrImg] = useState("");
-  const [qrStatus, setQrStatus] = useState("");
-  const qrTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Check login on mount
-  useEffect(() => {
-    checkLogin();
+  const stopQrPolling = useCallback(() => {
+    if (qrTimerRef.current) {
+      clearInterval(qrTimerRef.current);
+      qrTimerRef.current = null;
+    }
   }, []);
 
-  const checkLogin = async () => {
-    try {
-      const status = await getLoginStatus();
-      if (status.data?.account?.id) {
-        setUserId(status.data.account.id);
-        fetchPlaylists(status.data.account.id);
-      }
-    } catch (e) {
-      console.error("Login check failed", e);
-    }
-  };
-
-  // Apply theme attributes
-  useEffect(() => {
-    document.body.setAttribute('data-theme', theme);
-    document.body.style.backgroundImage = 'none'; // clear body background so our slider can show
-  }, [theme]);
-
-  // Yuzusoft Slideshow interval
-  useEffect(() => {
-    if (theme !== 'yuzusoft') return;
-    const interval = setInterval(() => {
-      setYuzuBgIndex(prev => (prev + 1) % yuzuBgs.length);
-    }, 10000);
-    return () => clearInterval(interval);
-  }, [theme, yuzuBgs.length]);
-
-  const fetchPlaylists = async (uid: number) => {
+  const fetchPlaylists = useCallback(async (uid: number) => {
     try {
       const lists = await getUserPlaylists(uid);
       setPlaylists(lists);
     } catch (e) {
       console.error("Failed to fetch playlists", e);
     }
-  };
+  }, []);
 
-  const handleSearch = async () => {
-    if (!keyword.trim()) return;
+  const checkLogin = useCallback(async () => {
     try {
-      const results = await searchSongs(keyword);
-      setSongs(results);
-      setSelectedSong(null); // Reset view
-    } catch (error) {
-      console.error("Search failed", error);
+      const user = await getLoginStatus();
+      setProfile(user);
+      if (user?.userId) {
+        fetchPlaylists(user.userId);
+      } else {
+        setPlaylists([]);
+      }
+    } catch (e) {
+      console.error("Login check failed", e);
+    }
+  }, [fetchPlaylists]);
+
+  // Initial mount: check Netease session & stored DeepSeek key
+  useEffect(() => {
+    setDeepSeekKey(getStoredDeepSeekKey());
+    checkLogin();
+    return () => {
+      stopQrPolling();
+      if (secretResetTimerRef.current) clearTimeout(secretResetTimerRef.current);
+    };
+  }, [checkLogin, stopQrPolling]);
+
+  // Apply body theme attribute
+  useEffect(() => {
+    document.body.setAttribute("data-theme", dimension);
+    document.title =
+      dimension === "spiderverse"
+        ? "SPIDER-MAN.CV | Multiverse Audio Tracker"
+        : "幻音 (Gen'on) - Yuzusoft Edition";
+  }, [dimension]);
+
+  // Yuzusoft slideshow only runs while in Yuzusoft dimension
+  useEffect(() => {
+    if (dimension !== "yuzusoft") return;
+    const interval = setInterval(() => {
+      setYuzuBgIndex((prev) => (prev + 1) % YUZU_BGS.length);
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [dimension]);
+
+  // Secret 6-click handler (works both Spider-Verse -> Yuzusoft and back!)
+  const handleSecretClick = () => {
+    if (secretResetTimerRef.current) {
+      clearTimeout(secretResetTimerRef.current);
+    }
+    const next = secretClicks + 1;
+    if (next >= SECRET_REQUIRED_CLICKS) {
+      setSecretClicks(0);
+      const target: DimensionMode =
+        dimension === "spiderverse" ? "yuzusoft" : "spiderverse";
+      setGlitchBanner(
+        target === "yuzusoft"
+          ? { title: "DIMENSIONAL RIFT", sub: "ENTERING EARTH-YUZU // 幻音" }
+          : { title: "DIMENSIONAL RIFT", sub: "RETURNING TO EARTH-1610 // SPIDER-MAN.CV" }
+      );
+      setTimeout(() => {
+        setDimension(target);
+      }, 260);
+      setTimeout(() => {
+        setGlitchBanner(null);
+      }, 760);
+    } else {
+      setSecretClicks(next);
+      secretResetTimerRef.current = setTimeout(() => {
+        setSecretClicks(0);
+      }, 3500);
     }
   };
-  
+
+  const handleSearch = async (overrideKeyword?: string) => {
+    const q = (overrideKeyword ?? keyword).trim();
+    if (!q) return;
+    setIsSearching(true);
+    try {
+      const results = await searchSongs(q);
+      setSongs(results);
+    } catch (error) {
+      console.error("Search failed", error);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
   const handleSelectPlaylist = async (id: number) => {
     setActivePlaylistId(id);
     try {
@@ -125,47 +225,96 @@ export default function Home() {
     }
   };
 
-  const handleSelectSong = async (song: any) => {
+  const handleSelectSong = async (song: SongItem) => {
+    const reqId = ++songReqIdRef.current;
     setSelectedSong(song);
+    setShowYuzuLyrics(true);
     setKongerLyrics([]);
     setParsedLyrics([]);
-    setSongUrl("");
+    setTranslatedLyrics([]);
+    setNativeRomalrc([]);
+    setActiveLineIndex(-1);
+    setPlayableInfo(null);
+    setActiveAudioSrc("");
+    setUsingProxy(false);
+    setAudioStatus("loading");
+    setAudioError("");
     setIsPlaying(false);
     setCurrentTime(0);
-    
+    setDuration(0);
+    shouldAutoPlayRef.current = true;
+
     try {
-      const url = await getSongUrl(song.id);
-      setSongUrl(url);
-      
-      const lyricData = await getLyric(song.id);
-      const parsed = parseLrc(lyricData.lrc);
-      setParsedLyrics(parsed);
-      
-      if (lyricData.romalrc) {
-        setNativeRomalrc(parseLrc(lyricData.romalrc));
+      const [playRes, lyricData] = await Promise.all([
+        getPlayableSong(song.id, quality),
+        getLyric(song.id),
+      ]);
+
+      if (reqId !== songReqIdRef.current) return;
+
+      setPlayableInfo(playRes);
+      setParsedLyrics(parseLrc(lyricData.lrc));
+      setTranslatedLyrics(parseLrc(lyricData.tlyric));
+      setNativeRomalrc(lyricData.romalrc ? parseLrc(lyricData.romalrc) : []);
+
+      if (playRes.playable && (playRes.proxyUrl || playRes.url)) {
+        // Prefer direct HTTPS first; if Netease CDN fails/403s, audio onError automatically switches to proxyUrl
+        setActiveAudioSrc(playRes.url || playRes.proxyUrl);
+        setUsingProxy(!playRes.url);
+        setAudioStatus("ready");
       } else {
-        setNativeRomalrc([]);
+        setAudioStatus("error");
+        setAudioError(playRes.reason || "该歌曲暂无可用播放源");
       }
-      
-      // Auto play when song changes
-      setTimeout(() => {
-        if (audioRef.current) {
-          audioRef.current.play().catch(console.error);
-        }
-      }, 500);
-      
     } catch (error) {
+      if (reqId !== songReqIdRef.current) return;
       console.error("Failed to load song details", error);
-      alert("加载歌曲失败");
+      setAudioStatus("error");
+      setAudioError("获取播放链接失败，请稍后重试");
+    }
+  };
+
+  // Trigger load/play cleanly whenever activeAudioSrc updates
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !activeAudioSrc) return;
+    audio.load();
+    if (shouldAutoPlayRef.current) {
+      audio.play().catch((err) => {
+        console.warn("Autoplay deferred by browser:", err);
+      });
+    }
+  }, [activeAudioSrc]);
+
+  const handleAudioError = () => {
+    if (!activeAudioSrc) return;
+    // Automatic failover from direct Netease CDN URL -> our own /api/audio proxy!
+    if (!usingProxy && playableInfo?.proxyUrl) {
+      console.warn("Direct CDN failed, switching seamlessly to /api/audio proxy");
+      setUsingProxy(true);
+      shouldAutoPlayRef.current = true;
+      setActiveAudioSrc(playableInfo.proxyUrl);
+      return;
+    }
+    setAudioStatus("error");
+    setAudioError("音频流加载失败（可能是链接过期或版权限制）");
+    setIsPlaying(false);
+  };
+
+  const handleSwitchToProxy = () => {
+    if (playableInfo?.proxyUrl) {
+      setUsingProxy(true);
+      setAudioStatus("ready");
+      setAudioError("");
+      shouldAutoPlayRef.current = true;
+      setActiveAudioSrc(playableInfo.proxyUrl);
     }
   };
 
   const handleGenerateKonger = async (mode = generationMode) => {
     if (parsedLyrics.length === 0) return;
-    
-    // If they want Romaji and we have it natively, just use it instantly
+
     if (mode === "romaji" && nativeRomalrc.length > 0) {
-      // Find the closest native romaji line by time (within 2 seconds)
       const mapped = parsedLyrics.map((pl) => {
         let closest = nativeRomalrc[0];
         let minDiff = 9999;
@@ -183,79 +332,112 @@ export default function Home() {
     }
 
     setIsGenerating(true);
-    
-    // We send a JSON array string of the lyrics to enforce strict line-by-line mapping
-    const rawLyrics = JSON.stringify(parsedLyrics.map(l => l.text));
-    
     try {
       const res = await fetch("/api/konger", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lyrics: rawLyrics, mode }),
+        body: JSON.stringify({
+          lyrics: parsedLyrics.map((l) => l.text),
+          mode,
+          customApiKey: deepSeekKey || undefined,
+        }),
       });
       const data = await res.json();
-      
       if (!res.ok) {
         throw new Error(data.error || "生成失败");
       }
-      
       if (data.konger && Array.isArray(data.konger)) {
         setKongerLyrics(data.konger);
       }
-    } catch (error: any) {
-      console.error("Failed to generate konger", error);
-      alert(`生成空耳失败: ${error.message}`);
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : "未知错误";
+      alert(`生成失败: ${msg}`);
     } finally {
       setIsGenerating(false);
     }
   };
 
-  const startLogin = async () => {
-    setShowLogin(true);
+  const startQrLogin = async (openYuzuModal = false) => {
+    stopQrPolling();
+    if (openYuzuModal) setShowLoginModal(true);
+    setQrStatus("正在生成二维码...");
+    setQrImg("");
     try {
       const keyRes = await createQrKey();
-      const key = keyRes.data.unikey;
+      const key = keyRes?.data?.unikey;
+      if (!key) {
+        setQrStatus("生成二维码失败，请重试");
+        return;
+      }
       const imgRes = await createQrImage(key);
-      setQrImg(imgRes.data.qrimg);
+      setQrImg(imgRes?.data?.qrimg || "");
+      setQrStatus("请打开手机网易云音乐 App 扫码登录");
 
-      // Poll status
       qrTimerRef.current = setInterval(async () => {
-        const statusRes = await checkQrStatus(key);
-        setQrStatus(statusRes.message);
-        if (statusRes.code === 803) {
-          // Success
-          clearInterval(qrTimerRef.current!);
-          setShowLogin(false);
-          alert("登录成功！");
-          checkLogin();
+        try {
+          const statusRes = await checkQrStatus(key);
+          if (statusRes.code === 800) {
+            setQrStatus("二维码已过期，请点击刷新二维码");
+            stopQrPolling();
+          } else if (statusRes.code === 801) {
+            setQrStatus("等待扫码...");
+          } else if (statusRes.code === 802) {
+            setQrStatus("已扫码，请在手机上点击确认登录");
+          } else if (statusRes.code === 803) {
+            stopQrPolling();
+            setQrStatus("登录成功！正在同步歌单...");
+            setShowLoginModal(false);
+            await checkLogin();
+          }
+        } catch (err) {
+          console.error("QR poll error", err);
         }
-      }, 3000);
+      }, 2500);
     } catch (error) {
       console.error("Login failed", error);
+      setQrStatus("连接网易云服务失败，请重试");
     }
   };
 
-  const closeLogin = () => {
-    setShowLogin(false);
-    if (qrTimerRef.current) clearInterval(qrTimerRef.current);
+  const closeLoginModal = () => {
+    setShowLoginModal(false);
+    stopQrPolling();
   };
-  
-  // Custom Player Controls
+
+  const handleLogout = async () => {
+    stopQrPolling();
+    await logoutNetease();
+    setProfile(null);
+    setPlaylists([]);
+    setPlaylistTracks([]);
+    setActivePlaylistId(null);
+    setQrImg("");
+    setQrStatus("");
+  };
+
+  const handleSaveDeepSeekKey = (key: string) => {
+    setDeepSeekKey(key);
+    setStoredDeepSeekKey(key);
+  };
+
   const togglePlay = () => {
-    if (!audioRef.current) return;
+    const audio = audioRef.current;
+    if (!audio || audioStatus !== "ready") return;
     if (isPlaying) {
-      audioRef.current.pause();
+      audio.pause();
     } else {
-      audioRef.current.play();
+      audio.play().catch((err) => {
+        console.error("Play failed:", err);
+      });
     }
   };
-  
+
   const handleTimeUpdate = () => {
-    if (!audioRef.current) return;
-    const current = audioRef.current.currentTime;
+    const audio = audioRef.current;
+    if (!audio) return;
+    const current = audio.currentTime;
     setCurrentTime(current);
-    
-    // Find active lyric index
+
     let newIndex = -1;
     for (let i = 0; i < parsedLyrics.length; i++) {
       if (current >= parsedLyrics[i].time) {
@@ -264,259 +446,461 @@ export default function Home() {
         break;
       }
     }
-    
+
     if (newIndex !== activeLineIndex) {
       setActiveLineIndex(newIndex);
-      // Scroll to active line
-      if (lyricsScrollRef.current && newIndex !== -1) {
-        const lineEl = lyricsScrollRef.current.children[newIndex] as HTMLElement;
+      const container = lyricsScrollRef.current;
+      if (container && newIndex !== -1) {
+        const lineEl = container.children[newIndex] as HTMLElement | undefined;
         if (lineEl) {
-          lineEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const targetTop =
+            lineEl.offsetTop -
+            container.clientHeight / 2 +
+            lineEl.clientHeight / 2;
+          container.scrollTo({
+            top: Math.max(0, targetTop),
+            behavior: "smooth",
+          });
         }
       }
     }
   };
-  
+
   const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!audioRef.current || !duration) return;
     const bounds = e.currentTarget.getBoundingClientRect();
-    const percent = (e.clientX - bounds.left) / bounds.width;
+    const percent = Math.min(
+      1,
+      Math.max(0, (e.clientX - bounds.left) / bounds.width)
+    );
     audioRef.current.currentTime = percent * duration;
   };
 
   const handleLyricClick = (time: number) => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = time;
-      if (!isPlaying) {
-        audioRef.current.play().catch(console.error);
-      }
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = time;
+    if (!isPlaying && audioStatus === "ready") {
+      audio.play().catch(console.error);
     }
   };
 
-  const renderList = () => {
-    if (activeTab === "search") {
-      return songs.map((song) => (
-        <div key={song.id} className={`${styles.songCard} ${styles.glassPanel}`} onClick={() => handleSelectSong(song)}>
-          <img src={song.al.picUrl} alt="cover" className={styles.songCover} />
-          <div className={styles.songInfo}>
-            <div className={styles.songName}>{song.name}</div>
-            <div className={styles.artistName}>{song.ar.map((a: any) => a.name).join(", ")}</div>
-          </div>
-        </div>
-      ));
-    }
-    
-    if (activeTab === "playlists") {
-      if (!userId) {
-        return <div style={{textAlign: 'center', padding: 20}}>请先登录网易云获取个人歌单</div>;
-      }
-      
-      if (activePlaylistId) {
-        return (
-          <>
-            <button className={styles.backBtn} onClick={() => setActivePlaylistId(null)} style={{marginBottom: 16}}>
-              ← 返回歌单列表
-            </button>
-            {playlistTracks.map((song) => (
-              <div key={song.id} className={`${styles.songCard} ${styles.glassPanel}`} onClick={() => handleSelectSong(song)}>
-                <img src={song.al.picUrl} alt="cover" className={styles.songCover} />
-                <div className={styles.songInfo}>
-                  <div className={styles.songName}>{song.name}</div>
-                  <div className={styles.artistName}>{song.ar.map((a: any) => a.name).join(", ")}</div>
-                </div>
-              </div>
-            ))}
-          </>
-        );
-      }
-      
-      return playlists.map((p) => (
-        <div key={p.id} className={`${styles.playlistCard} ${styles.glassPanel}`} onClick={() => handleSelectPlaylist(p.id)}>
-          <img src={p.coverImgUrl} alt="cover" className={styles.songCover} />
-          <div className={styles.songInfo}>
-            <div className={styles.songName}>{p.name}</div>
-            <div className={styles.artistName}>{p.trackCount} 首</div>
-          </div>
-        </div>
-      ));
-    }
-  };
+  const progressPct =
+    duration > 0 && Number.isFinite(currentTime)
+      ? Math.min(100, Math.max(0, (currentTime / duration) * 100))
+      : 0;
 
   return (
-    <main className={styles.main}>
-      {/* Background Slider with Ken Burns Effect */}
-      {theme === 'yuzusoft' && (
-        <div className={`${styles.bgSliderContainer} ${selectedSong ? styles.bgDimmed : ''}`}>
-          {yuzuBgs.map((bg, idx) => (
-            <div 
-              key={idx} 
-              className={`${styles.bgSlide} ${idx === yuzuBgIndex ? styles.bgSlideActive : ''}`} 
-              style={{ backgroundImage: `url('${bg}')` }} 
-            />
-          ))}
-          <div className={styles.bgOverlay} />
+    <>
+      {/* Persistent Audio Engine — survives dimension shifts without interrupting playback! */}
+      <audio
+        ref={audioRef}
+        src={activeAudioSrc || undefined}
+        onTimeUpdate={handleTimeUpdate}
+        onLoadedMetadata={() =>
+          setDuration(audioRef.current?.duration || 0)
+        }
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        onEnded={() => setIsPlaying(false)}
+        onError={handleAudioError}
+      />
+
+      {/* Dimensional Rift Glitch Transition Overlay */}
+      {glitchBanner && (
+        <div className={spiderStyles.glitchOverlay}>
+          <div className={spiderStyles.glitchText}>{glitchBanner.title}</div>
+          <div className={spiderStyles.glitchSub}>{glitchBanner.sub}</div>
         </div>
       )}
 
-      <SakuraParticles 
-        type={theme === 'yuzusoft' ? 'sakura' : theme === 'violet' ? 'light' : 'none'} 
-        disableChibis={!!selectedSong} 
-      />
-      <ClickEffect />
-      {theme === 'yuzusoft' && !selectedSong && <ChibiMascot images={chibiImages} />}
-      
-      {/* Header */}
-      <header className={`${styles.header} glass-panel`}>
-        <div className={styles.headerTop}>
-          <h1 className="text-gradient">幻音 (Gen'on) - Yuzusoft Edition</h1>
-          <div className={styles.themeToggle}>
-            {userId ? (
-              <span className={styles.userBadge}>已登录</span>
-            ) : (
-              <button className={styles.loginBtn} onClick={startLogin}>网易云登录</button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {!selectedSong ? (
-        <>
-          <div className={styles.tabs}>
-            <div 
-              className={`${styles.tab} ${activeTab === 'search' ? styles.tabActive : ''}`}
-              onClick={() => setActiveTab('search')}
-            >
-              搜索
-            </div>
-            <div 
-              className={`${styles.tab} ${activeTab === 'playlists' ? styles.tabActive : ''}`}
-              onClick={() => setActiveTab('playlists')}
-            >
-              我的歌单
-            </div>
-          </div>
-          
-          {activeTab === "search" && (
-            <div className={styles.searchBox}>
-              <input 
-                type="text" 
-                className={styles.searchInput} 
-                placeholder="搜索日语歌曲..." 
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-              />
-              <button className={styles.searchBtn} onClick={handleSearch}>搜索</button>
-            </div>
-          )}
-
-          <div className={styles.content}>
-            {renderList()}
-          </div>
-        </>
+      {dimension === "spiderverse" ? (
+        <SpiderVerseWeb
+          focusedPortal={focusedPortal}
+          setFocusedPortal={setFocusedPortal}
+          onSecretLetterClick={handleSecretClick}
+          secretClickCount={secretClicks}
+          keyword={keyword}
+          setKeyword={setKeyword}
+          songs={songs}
+          isSearching={isSearching}
+          onSearch={handleSearch}
+          profile={profile}
+          playlists={playlists}
+          playlistTracks={playlistTracks}
+          activePlaylistId={activePlaylistId}
+          setActivePlaylistId={setActivePlaylistId}
+          onSelectPlaylist={handleSelectPlaylist}
+          selectedSong={selectedSong}
+          playableInfo={playableInfo}
+          audioStatus={audioStatus}
+          audioError={audioError}
+          usingProxy={usingProxy}
+          isPlaying={isPlaying}
+          currentTime={currentTime}
+          duration={duration}
+          quality={quality}
+          setQuality={setQuality}
+          onSelectSong={handleSelectSong}
+          onTogglePlay={togglePlay}
+          onSeek={handleSeek}
+          onSwitchToProxy={handleSwitchToProxy}
+          parsedLyrics={parsedLyrics}
+          translatedLyrics={translatedLyrics}
+          nativeRomalrc={nativeRomalrc}
+          kongerLyrics={kongerLyrics}
+          activeLineIndex={activeLineIndex}
+          isGenerating={isGenerating}
+          generationMode={generationMode}
+          setGenerationMode={setGenerationMode}
+          clearKonger={() => setKongerLyrics([])}
+          onGenerateKonger={() => handleGenerateKonger()}
+          onLyricClick={handleLyricClick}
+          lyricsScrollRef={lyricsScrollRef}
+          qrImg={qrImg}
+          qrStatus={qrStatus}
+          onStartQrLogin={() => startQrLogin(false)}
+          onLogout={handleLogout}
+          deepSeekKey={deepSeekKey}
+          onSaveDeepSeekKey={handleSaveDeepSeekKey}
+        />
       ) : (
-        <div className={styles.lyricsView}>
-          <div className={styles.lyricsHeader}>
-            <button className={styles.backBtn} onClick={() => setSelectedSong(null)}>← 返回</button>
-            <div className={styles.modeToggle}>
-              <button 
-                className={`${styles.modeBtn} ${generationMode === 'konger' ? styles.modeActive : ''}`}
-                onClick={() => {
-                  setGenerationMode('konger');
-                  setKongerLyrics([]);
-                }}
-              >
-                中文空耳
-              </button>
-              <button 
-                className={`${styles.modeBtn} ${generationMode === 'romaji' ? styles.modeActive : ''}`}
-                onClick={() => {
-                  setGenerationMode('romaji');
-                  setKongerLyrics([]);
-                }}
-              >
-                罗马音
-              </button>
-            </div>
-            <button 
-              className={styles.generateBtn} 
-              onClick={() => handleGenerateKonger()}
-              disabled={isGenerating || parsedLyrics.length === 0}
-            >
-              {isGenerating ? "生成中..." : (generationMode === 'romaji' && nativeRomalrc.length > 0 ? "显示自带罗马音" : "AI 生成 ✨")}
-            </button>
+        /* SECRET DIMENSION: Classic Yuzusoft Edition (Click "幻" 6 times to return!) */
+        <main className={styles.main}>
+          <div
+            className={`${styles.bgSliderContainer} ${
+              selectedSong ? styles.bgDimmed : ""
+            }`}
+          >
+            {YUZU_BGS.map((bg, idx) => (
+              <div
+                key={bg}
+                className={`${styles.bgSlide} ${
+                  idx === yuzuBgIndex ? styles.bgSlideActive : ""
+                }`}
+                style={{ backgroundImage: `url('${bg}')` }}
+              />
+            ))}
+            <div className={styles.bgOverlay} />
           </div>
-          
-          <div className={styles.lyricsScroll} ref={lyricsScrollRef}>
-            {parsedLyrics.map((line, idx) => (
-              <div 
-                key={idx} 
-                className={`${styles.lyricLine} ${idx === activeLineIndex ? styles.lyricLineActive : ''}`}
-                onClick={() => handleLyricClick(line.time)}
-                style={{ cursor: 'pointer' }}
-              >
-                <div className={styles.originalLyric}>{line.text}</div>
-                {kongerLyrics[idx] && (
-                  <div className={styles.kongerLyric}>{kongerLyrics[idx]}</div>
+
+          <SakuraParticles type="sakura" disableChibis={!!(selectedSong && showYuzuLyrics)} />
+          <ClickEffect />
+          {!(selectedSong && showYuzuLyrics) && <ChibiMascot images={CHIBI_IMAGES} />}
+
+          <header className={`${styles.header} glass-panel`} style={{ position: "relative", zIndex: 60 }}>
+            <div className={styles.headerTop}>
+              <h1 className="text-gradient">
+                <span
+                  onClick={handleSecretClick}
+                  style={{ cursor: "default", display: "inline-block" }}
+                >
+                  幻
+                </span>
+                音 (Gen&apos;on) - Yuzusoft Edition
+              </h1>
+              <div className={styles.themeToggle}>
+                {profile ? (
+                  <>
+                    <span className={styles.userBadge}>{profile.nickname}</span>
+                    <button className={styles.loginBtn} onClick={handleLogout}>
+                      退出
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    className={styles.loginBtn}
+                    onClick={() => startQrLogin(true)}
+                  >
+                    网易云登录
+                  </button>
                 )}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+          </header>
 
-      {selectedSong && (
-        <div className={`${styles.playerArea} ${styles.glassPanel}`}>
-          <div className={styles.songName} style={{ marginBottom: 4, textAlign: 'center' }}>
-            {selectedSong.name}
-          </div>
-          <div className={styles.artistName} style={{ textAlign: 'center', marginBottom: 12 }}>
-            {selectedSong.ar?.map((a: any) => a.name).join(", ")}
-          </div>
-          
-          {/* Hidden audio element */}
-          <audio 
-            ref={audioRef} 
-            src={songUrl || undefined} 
-            onTimeUpdate={handleTimeUpdate}
-            onLoadedMetadata={() => setDuration(audioRef.current?.duration || 0)}
-            onPlay={() => setIsPlaying(true)}
-            onPause={() => setIsPlaying(false)}
-            onEnded={() => setIsPlaying(false)}
-          />
-          
-          {songUrl ? (
-            <div className={styles.playerControls}>
-              <button className={styles.playPauseBtn} onClick={togglePlay}>
-                {isPlaying ? "⏸" : "▶"}
-              </button>
-              <div className={styles.progressContainer}>
-                <span>{Math.floor(currentTime / 60)}:{(Math.floor(currentTime % 60)).toString().padStart(2, '0')}</span>
-                <div className={styles.progressBar} onClick={handleSeek}>
-                  <div 
-                    className={styles.progressFill} 
-                    style={{width: `${(currentTime / duration) * 100}%`}}
-                  ></div>
+          {!(selectedSong && showYuzuLyrics) ? (
+            <>
+              <div className={styles.tabs}>
+                <div
+                  className={`${styles.tab} ${
+                    activeTab === "search" ? styles.tabActive : ""
+                  }`}
+                  onClick={() => setActiveTab("search")}
+                >
+                  搜索
                 </div>
-                <span>{Math.floor(duration / 60)}:{(Math.floor(duration % 60)).toString().padStart(2, '0')}</span>
+                <div
+                  className={`${styles.tab} ${
+                    activeTab === "playlists" ? styles.tabActive : ""
+                  }`}
+                  onClick={() => setActiveTab("playlists")}
+                >
+                  我的歌单
+                </div>
+              </div>
+
+              {activeTab === "search" && (
+                <div className={styles.searchBox}>
+                  <input
+                    type="text"
+                    className={styles.searchInput}
+                    placeholder="搜索日语歌曲..."
+                    value={keyword}
+                    onChange={(e) => setKeyword(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  />
+                  <button
+                    className={styles.searchBtn}
+                    onClick={() => handleSearch()}
+                  >
+                    {isSearching ? "搜索中..." : "搜索"}
+                  </button>
+                </div>
+              )}
+
+              <div className={styles.content}>
+                {activeTab === "search" ? (
+                  songs.map((song) => (
+                    <div
+                      key={song.id}
+                      className={`${styles.songCard} ${styles.glassPanel}`}
+                      onClick={() => handleSelectSong(song)}
+                    >
+                      {song.al?.picUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={song.al.picUrl}
+                          alt="cover"
+                          className={styles.songCover}
+                        />
+                      )}
+                      <div className={styles.songInfo}>
+                        <div className={styles.songName}>{song.name}</div>
+                        <div className={styles.artistName}>
+                          {song.ar?.map((a) => a.name).join(", ")}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                ) : !profile ? (
+                  <div style={{ textAlign: "center", padding: 20 }}>
+                    请先登录网易云获取个人歌单
+                  </div>
+                ) : activePlaylistId ? (
+                  <>
+                    <button
+                      className={styles.backBtn}
+                      onClick={() => setActivePlaylistId(null)}
+                      style={{ marginBottom: 16 }}
+                    >
+                      ← 返回歌单列表
+                    </button>
+                    {playlistTracks.map((song) => (
+                      <div
+                        key={song.id}
+                        className={`${styles.songCard} ${styles.glassPanel}`}
+                        onClick={() => handleSelectSong(song)}
+                      >
+                        {song.al?.picUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={song.al.picUrl}
+                            alt="cover"
+                            className={styles.songCover}
+                          />
+                        )}
+                        <div className={styles.songInfo}>
+                          <div className={styles.songName}>{song.name}</div>
+                          <div className={styles.artistName}>
+                            {song.ar?.map((a) => a.name).join(", ")}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  playlists.map((p) => (
+                    <div
+                      key={p.id}
+                      className={`${styles.playlistCard} ${styles.glassPanel}`}
+                      onClick={() => handleSelectPlaylist(p.id)}
+                    >
+                      {p.coverImgUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={p.coverImgUrl}
+                          alt="cover"
+                          className={styles.songCover}
+                        />
+                      )}
+                      <div className={styles.songInfo}>
+                        <div className={styles.songName}>{p.name}</div>
+                        <div className={styles.artistName}>
+                          {p.trackCount} 首
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </>
+          ) : (
+            <div className={styles.lyricsView}>
+              <div className={styles.lyricsHeader}>
+                <button
+                  className={styles.backBtn}
+                  onClick={() => setShowYuzuLyrics(false)}
+                >
+                  ← 返回
+                </button>
+                <div className={styles.modeToggle}>
+                  <button
+                    className={`${styles.modeBtn} ${
+                      generationMode === "konger" ? styles.modeActive : ""
+                    }`}
+                    onClick={() => {
+                      setGenerationMode("konger");
+                      setKongerLyrics([]);
+                    }}
+                  >
+                    中文空耳
+                  </button>
+                  <button
+                    className={`${styles.modeBtn} ${
+                      generationMode === "romaji" ? styles.modeActive : ""
+                    }`}
+                    onClick={() => {
+                      setGenerationMode("romaji");
+                      setKongerLyrics([]);
+                    }}
+                  >
+                    罗马音
+                  </button>
+                </div>
+                <button
+                  className={styles.generateBtn}
+                  onClick={() => handleGenerateKonger()}
+                  disabled={isGenerating || parsedLyrics.length === 0}
+                >
+                  {isGenerating
+                    ? "生成中..."
+                    : generationMode === "romaji" && nativeRomalrc.length > 0
+                    ? "显示自带罗马音"
+                    : "AI 生成 ✨"}
+                </button>
+              </div>
+
+              <div className={styles.lyricsScroll} ref={lyricsScrollRef}>
+                {parsedLyrics.map((line, idx) => (
+                  <div
+                    key={`${line.time}-${idx}`}
+                    className={`${styles.lyricLine} ${
+                      idx === activeLineIndex ? styles.lyricLineActive : ""
+                    }`}
+                    onClick={() => handleLyricClick(line.time)}
+                    style={{ cursor: "pointer" }}
+                  >
+                    <div className={styles.originalLyric}>{line.text}</div>
+                    {kongerLyrics[idx] && (
+                      <div className={styles.kongerLyric}>
+                        {kongerLyrics[idx]}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
-          ) : (
-            <div style={{ fontSize: 12, color: "#9ca3af", textAlign: 'center' }}>正在获取播放链接...</div>
           )}
-        </div>
-      )}
 
-      {showLogin && (
-        <div className={styles.modal}>
-          <div className={styles.modalContent}>
-            <h3>使用网易云 App 扫码登录</h3>
-            {qrImg ? <img src={qrImg} alt="QR Code" className={styles.qrImage} /> : <p>加载中...</p>}
-            <p>{qrStatus || "请扫码"}</p>
-            <button className={styles.closeModalBtn} onClick={closeLogin}>关闭</button>
-          </div>
-        </div>
+          {selectedSong && (
+            <div className={`${styles.playerArea} ${styles.glassPanel}`}>
+              <div
+                className={styles.songName}
+                style={{ marginBottom: 4, textAlign: "center" }}
+              >
+                {selectedSong.name}
+              </div>
+              <div
+                className={styles.artistName}
+                style={{ textAlign: "center", marginBottom: 8 }}
+              >
+                {selectedSong.ar?.map((a) => a.name).join(", ")}
+                {playableInfo?.isTrial ? " · VIP 试听片段" : ""}
+              </div>
+
+              {audioStatus === "ready" ? (
+                <div className={styles.playerControls}>
+                  <button className={styles.playPauseBtn} onClick={togglePlay}>
+                    {isPlaying ? "⏸" : "▶"}
+                  </button>
+                  <div className={styles.progressContainer}>
+                    <span>
+                      {Math.floor(currentTime / 60)}:
+                      {Math.floor(currentTime % 60)
+                        .toString()
+                        .padStart(2, "0")}
+                    </span>
+                    <div className={styles.progressBar} onClick={handleSeek}>
+                      <div
+                        className={styles.progressFill}
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+                    <span>
+                      {Math.floor(duration / 60)}:
+                      {Math.floor(duration % 60)
+                        .toString()
+                        .padStart(2, "0")}
+                    </span>
+                  </div>
+                </div>
+              ) : audioStatus === "error" ? (
+                <div
+                  style={{
+                    fontSize: 12,
+                    color: "#e11d48",
+                    textAlign: "center",
+                  }}
+                >
+                  {audioError}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    fontSize: 12,
+                    color: "#6b7280",
+                    textAlign: "center",
+                  }}
+                >
+                  正在解析播放链接...
+                </div>
+              )}
+            </div>
+          )}
+
+          {showLoginModal && (
+            <div className={styles.modal}>
+              <div className={styles.modalContent}>
+                <h3>使用网易云 App 扫码登录</h3>
+                {qrImg ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={qrImg} alt="QR Code" className={styles.qrImage} />
+                ) : (
+                  <p>加载中...</p>
+                )}
+                <p>{qrStatus || "请扫码"}</p>
+                <button
+                  className={styles.closeModalBtn}
+                  onClick={closeLoginModal}
+                >
+                  关闭
+                </button>
+              </div>
+            </div>
+          )}
+        </main>
       )}
-    </main>
+    </>
   );
 }

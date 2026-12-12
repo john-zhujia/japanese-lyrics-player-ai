@@ -1,0 +1,1163 @@
+.stage {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(circle at 28% 35%, #2b0a62 0%, #16043a 38%, #09011f 74%, #03000a 100%);
+  color: #ffffff;
+  user-select: none;
+  touch-action: none;
+}
+
+/* Deep ambient cosmic nebula glow */
+.nebulaLayer {
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 38% at 24% 52%, rgba(255, 24, 60, 0.24) 0%, transparent 70%),
+    radial-gradient(ellipse 42% 40% at 75% 58%, rgba(255, 7, 232, 0.2) 0%, transparent 72%),
+    radial-gradient(ellipse 38% 32% at 74% 18%, rgba(32, 228, 243, 0.14) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 42% at 50% 46%, rgba(84, 28, 178, 0.34) 0%, transparent 76%);
+  animation: nebulaBreath 14s ease-in-out infinite alternate;
+  z-index: 1;
+}
+
+@keyframes nebulaBreath {
+  0% {
+    transform: scale(1) translate(0, 0);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.07) translate(-1.5%, 1.2%);
+    opacity: 1;
+  }
+}
+
+/* Far Parallax Web */
+.parallaxFar {
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  opacity: 0.32;
+  z-index: 2;
+  will-change: transform;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.parallaxFar svg {
+  width: 100%;
+  height: 100%;
+  filter: blur(1.4px) drop-shadow(0 0 12px rgba(255, 24, 60, 0.65));
+}
+
+/* Interactive Pan/Zoom Web Canvas */
+.mapViewport {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  overflow: hidden;
+}
+
+.mapViewportDragging {
+  cursor: grabbing;
+}
+
+.mapTransform {
+  position: relative;
+  width: max(112vw, 152dvh);
+  aspect-ratio: 16 / 10;
+  flex-shrink: 0;
+  transform-origin: center center;
+  will-change: transform;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mapTransformInstant {
+  transition: none !important;
+}
+
+.mapFloat {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: mapFloat 12s ease-in-out infinite;
+}
+
+@keyframes mapFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  33% {
+    transform: translate3d(6px, -5px, 0);
+  }
+  66% {
+    transform: translate3d(-5px, 6px, 0);
+  }
+}
+
+/* 3-Layer Stacked Glowing Crimson Web (exact spideytracker.net technique) */
+.webLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.webShadow {
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 16px #ff183c) drop-shadow(0 0 32px rgba(255, 24, 60, 0.55));
+  opacity: 0.85;
+}
+
+.webBloom {
+  filter: blur(2px) brightness(1.7) saturate(2.3);
+  opacity: 0.72;
+}
+
+.webCrisp {
+  opacity: 0.96;
+}
+
+/* Hexagonal / Polygonal Multiverse Portals */
+.portalNode {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+  pointer-events: auto;
+  outline: none;
+}
+
+.portalNode:hover,
+.portalNode:focus-visible {
+  transform: translate(-50%, -50%) scale(1.09) perspective(500px) rotateY(-8deg);
+  z-index: 20;
+}
+
+.portalNodeActive {
+  transform: translate(-50%, -50%) scale(1.14);
+  z-index: 22;
+}
+
+.portalHexWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.portalGlowRing {
+  position: absolute;
+  inset: -16%;
+  pointer-events: none;
+  opacity: 0.85;
+  filter: blur(14px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.portalNode:hover .portalGlowRing {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+.portalPulsePlaying {
+  animation: portalPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes portalPulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 16px rgba(32, 228, 243, 0.8))
+      drop-shadow(0 0 28px rgba(255, 6, 232, 0.65));
+  }
+  50% {
+    filter: drop-shadow(0 0 28px rgba(32, 228, 243, 1))
+      drop-shadow(0 0 44px rgba(255, 24, 60, 0.9));
+  }
+}
+
+.portalLabelTag {
+  margin-top: 6px;
+  padding: 4px 12px;
+  background: rgba(12, 12, 101, 0.9);
+  border: 2px solid #ff07e8;
+  box-shadow: 2px 3px 0 rgba(32, 228, 243, 0.8), 0 0 16px rgba(255, 7, 232, 0.45);
+  transform: perspective(480px) rotateY(-18deg) rotate(-3deg);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: transform 0.3s ease;
+}
+
+.portalNode:hover .portalLabelTag {
+  transform: perspective(480px) rotateY(-8deg) rotate(0deg) scale(1.06);
+}
+
+.portalEarthCode {
+  display: block;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(11px, 0.95vw, 15px);
+  letter-spacing: 0.1em;
+  color: #ffffff;
+  text-shadow: 1.5px 1.5px #20e4f3, -1.5px -1.5px #ff06e8;
+}
+
+.portalSubTitle {
+  display: block;
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(9px, 0.72vw, 11px);
+  letter-spacing: 0.06em;
+  color: #96e0f7;
+  margin-top: 1px;
+}
+
+/* Post-Processing Vignette + CRT Scanlines */
+.vignetteOverlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  background:
+    linear-gradient(to bottom, rgba(4, 0, 12, 0.82) 0%, rgba(12, 0, 24, 0.25) 14%, transparent 28%),
+    linear-gradient(to top, rgba(4, 0, 12, 0.88) 0%, rgba(12, 0, 24, 0.35) 16%, transparent 32%),
+    linear-gradient(to right, rgba(4, 0, 12, 0.72) 0%, transparent 16%),
+    linear-gradient(to left, rgba(4, 0, 12, 0.72) 0%, transparent 16%);
+}
+
+.scanlineOverlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 41;
+  mix-blend-mode: multiply;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.22) 0px,
+    rgba(0, 0, 0, 0.22) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Top-Left Floating Corner Badge (spideytracker.net style) */
+.topLeftCorner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  width: 150px;
+  height: 110px;
+  pointer-events: none;
+}
+
+.cornerWebSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(255, 7, 232, 0.85));
+}
+
+.topLeftBtn {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  width: 50px;
+  height: 50px;
+  pointer-events: auto;
+  background: #0c0c65;
+  border: 3px solid #ff07e8;
+  transform: rotate(-16deg);
+  box-shadow: 2px 3px 0 rgba(32, 228, 243, 0.85), 0 0 18px rgba(255, 7, 232, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 18px;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+}
+
+.topLeftBtn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.26) 0 1px,
+    transparent 1px 3px
+  );
+}
+
+.topLeftBtn:hover {
+  transform: rotate(-10deg) scale(1.08);
+  box-shadow: 3px 4px 0 #20e4f3, 0 0 24px rgba(255, 7, 232, 0.85);
+}
+
+.chromaticIcon {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(1.5px 1px #20e4f3) drop-shadow(-1.5px -1px #ff06e8);
+}
+
+/* Top-Right Corner CTA Banner (exact spideytracker.net WATCH TRAILER style) */
+.topRightCorner {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 60;
+  width: clamp(230px, 28vw, 340px);
+  height: 120px;
+  pointer-events: none;
+}
+
+.topRightBtn {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  pointer-events: auto;
+  background: #0c0c65;
+  border: 3px solid #ff07e8;
+  padding: 10px 22px;
+  transform: rotate(10deg);
+  box-shadow: 3px 4px 0 rgba(32, 228, 243, 0.85), 0 0 22px rgba(255, 7, 232, 0.55);
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(12px, 1.15vw, 15px);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 1.5px 1.5px #20e4f3, -1.5px -1.5px #ff06e8;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 34px);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+}
+
+.topRightBtn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.26) 0 1px,
+    transparent 1px 3px
+  );
+}
+
+.topRightBtn:hover {
+  transform: rotate(6deg) scale(1.06);
+  box-shadow: 4px 5px 0 #20e4f3, 0 0 28px rgba(255, 7, 232, 0.9);
+}
+
+.topRightLabel {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #20e4f3;
+  box-shadow: 0 0 10px #20e4f3;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+/* Bottom Spider-Verse Brand Footer + Secret 6-click Trigger */
+.bottomBrand {
+  position: fixed;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 55;
+  text-align: center;
+  pointer-events: none;
+  width: min(94vw, 680px);
+}
+
+.brandTitle {
+  display: inline-block;
+  pointer-events: auto;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-style: italic;
+  font-size: clamp(26px, 4vw, 44px);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow:
+    2.5px 2px 0 #20e4f3,
+    -2.5px -2px 0 #ff06e8,
+    0 0 22px rgba(32, 228, 243, 0.55);
+  transform: skewX(-8deg) rotate(-1.5deg);
+}
+
+/* Secret letter S — intentionally looks identical to every other letter! */
+.secretLetter {
+  display: inline-block;
+  cursor: default;
+  padding: 0 1px;
+  transition: transform 0.12s ease;
+}
+
+.secretLetterArmed {
+  animation: secretGlitch 0.18s steps(2) 2;
+}
+
+@keyframes secretGlitch {
+  0% {
+    transform: translate(-2px, 1px) skewX(8deg);
+    text-shadow: 4px 0 #20e4f3, -4px 0 #ff06e8;
+  }
+  50% {
+    transform: translate(2px, -1px) skewX(-10deg);
+    text-shadow: -3px 2px #ffed38, 3px -2px #ff06e8;
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+.brandSubtitle {
+  margin-top: 5px;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(10px, 1.05vw, 13px);
+  letter-spacing: 0.28em;
+  color: #b8edff;
+  text-shadow: 1px 1px #ff06e8, 0 0 12px rgba(32, 228, 243, 0.7);
+}
+
+.mapHint {
+  margin-top: 4px;
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgba(184, 237, 255, 0.58);
+}
+
+/* Focused Portal Detail Overlay (spideytracker.net character lore panel style) */
+.portalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: radial-gradient(circle at 50% 45%, rgba(8, 2, 26, 0.52) 0%, rgba(4, 0, 12, 0.84) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 64px 128px;
+  animation: fadeInPortal 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fadeInPortal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.portalFrame {
+  position: relative;
+  width: min(880px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(155deg, rgba(13, 6, 44, 0.95) 0%, rgba(6, 2, 24, 0.96) 100%);
+  border: 2px solid #20e4f3;
+  box-shadow:
+    -5px 5px 0 #ff07e8,
+    5px -5px 0 rgba(32, 228, 243, 0.45),
+    0 24px 60px rgba(0, 0, 0, 0.75);
+  overflow: visible;
+  animation: panelSlideIn 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+@keyframes panelSlideIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(20px) rotate(-1.5deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+}
+
+/* Halftone comic corner strip */
+.portalFrame::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 140px;
+  height: 140px;
+  pointer-events: none;
+  opacity: 0.22;
+  background-image: radial-gradient(#ff07e8 1.5px, transparent 1.5px);
+  background-size: 7px 7px;
+  mask-image: linear-gradient(225deg, #000 0%, transparent 72%);
+  -webkit-mask-image: linear-gradient(225deg, #000 0%, transparent 72%);
+}
+
+/* 3D Perspective Earth Badge floating on top-left of panel */
+.earthTag3D {
+  position: absolute;
+  top: -28px;
+  left: 20px;
+  z-index: 4;
+  background: #0c0c65;
+  border: 2.5px solid #ff07e8;
+  padding: 6px 18px;
+  transform: perspective(500px) rotateY(-18deg) rotate(-3.5deg);
+  box-shadow: 3px 3px 0 #20e4f3, 0 0 18px rgba(255, 7, 232, 0.55);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.earthTagTitle {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(16px, 2vw, 22px);
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  text-shadow: 1.5px 1.5px #20e4f3, -1.5px -1.5px #ff06e8;
+}
+
+.earthTagLoc {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: #ffed38;
+  text-transform: uppercase;
+}
+
+/* Tilted Chromatic Close Button (exact spideytracker.net style) */
+.closePortalBtn {
+  position: absolute;
+  top: -22px;
+  right: -18px;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #0c0c65;
+  border: 2.5px solid #20e4f3;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(10deg);
+  box-shadow: 0 0 18px rgba(32, 228, 243, 0.65);
+  text-shadow: 2px 0 #00e5ff, -2px 0 #ff315f;
+}
+
+.closePortalBtn:hover {
+  transform: rotate(0deg) scale(1.12);
+  border-color: #ff07e8;
+}
+
+/* Left/Right Fixed Cyan Node Navigation Arrows */
+.navArrow {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 75;
+  width: 46px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display), sans-serif;
+  font-size: 36px;
+  color: #20e4f3;
+  text-shadow: 2px 2px #ff06e8, 0 0 16px rgba(32, 228, 243, 0.85);
+  background: rgba(12, 12, 101, 0.55);
+  border: 1.5px solid rgba(32, 228, 243, 0.5);
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.navArrow:hover {
+  background: rgba(12, 12, 101, 0.92);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.navArrowLeft {
+  left: 10px;
+}
+
+.navArrowRight {
+  right: 10px;
+}
+
+.portalBody {
+  padding: 32px 24px 22px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  user-select: text;
+}
+
+/* Search & List Controls inside Spider-Verse Panels */
+.cyberSearchRow {
+  display: flex;
+  gap: 10px;
+}
+
+.cyberInput {
+  flex: 1;
+  background: rgba(4, 2, 18, 0.88);
+  border: 1.5px solid rgba(32, 228, 243, 0.55);
+  color: #ffffff;
+  padding: 12px 16px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.cyberInput:focus {
+  border-color: #ff07e8;
+  box-shadow: 0 0 0 2px rgba(255, 7, 232, 0.25), 0 0 16px rgba(32, 228, 243, 0.28);
+}
+
+.cyberInput::placeholder {
+  color: rgba(184, 237, 255, 0.45);
+}
+
+.cyberBtn {
+  background: linear-gradient(135deg, #ff183c 0%, #ff07e8 100%);
+  color: #ffffff;
+  padding: 10px 20px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1.5px solid #20e4f3;
+  box-shadow: 2px 2px 0 #20e4f3;
+  white-space: nowrap;
+}
+
+.cyberBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cyberBtnSecondary {
+  background: rgba(12, 12, 101, 0.78);
+  color: #b8edff;
+  padding: 8px 14px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  border: 1.5px solid rgba(32, 228, 243, 0.6);
+  white-space: nowrap;
+}
+
+.cyberBtnSecondary:hover {
+  border-color: #ff07e8;
+  color: #ffffff;
+}
+
+.cyberBtnActive {
+  background: #ff07e8;
+  color: #ffffff;
+  border-color: #20e4f3;
+  box-shadow: 2px 2px 0 #20e4f3;
+}
+
+.quickChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  padding: 5px 11px;
+  background: rgba(32, 228, 243, 0.1);
+  border: 1px solid rgba(32, 228, 243, 0.42);
+  color: #b8edff;
+  transition: all 0.2s;
+}
+
+.chip:hover {
+  background: rgba(255, 7, 232, 0.24);
+  border-color: #ff07e8;
+  color: #ffffff;
+}
+
+.trackGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.trackCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(18, 9, 54, 0.72);
+  border: 1px solid rgba(32, 228, 243, 0.28);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.trackCard:hover {
+  transform: translateY(-2px);
+  border-color: #ff07e8;
+  background: rgba(34, 14, 88, 0.88);
+  box-shadow: 2px 2px 0 rgba(32, 228, 243, 0.75);
+}
+
+.trackCardPlaying {
+  border-color: #20e4f3;
+  background: rgba(24, 14, 78, 0.95);
+  box-shadow: 0 0 18px rgba(32, 228, 243, 0.32);
+}
+
+.trackCover {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border: 1.5px solid rgba(255, 7, 232, 0.65);
+  flex-shrink: 0;
+}
+
+.trackMeta {
+  min-width: 0;
+  flex: 1;
+}
+
+.trackTitle {
+  font-weight: 700;
+  font-size: 14px;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trackArtist {
+  font-size: 12px;
+  color: #96e0f7;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badgeRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.badgeVip {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  padding: 1px 6px;
+  background: rgba(255, 237, 56, 0.16);
+  border: 1px solid #ffed38;
+  color: #ffed38;
+}
+
+.badgeFree {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  padding: 1px 6px;
+  background: rgba(32, 228, 243, 0.14);
+  border: 1px solid #20e4f3;
+  color: #20e4f3;
+}
+
+/* Lyrics Stage inside EARTH-616B */
+.lyricsTopBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(32, 228, 243, 0.25);
+}
+
+.lyricsScrollBox {
+  max-height: 44dvh;
+  min-height: 240px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 40px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: center;
+}
+
+.spiderLyricLine {
+  cursor: pointer;
+  opacity: 0.45;
+  transition: all 0.28s ease;
+  padding: 6px 12px;
+}
+
+.spiderLyricLine:hover {
+  opacity: 0.85;
+}
+
+.spiderLyricLineActive {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.spiderOriginalText {
+  font-size: clamp(16px, 1.5vw, 20px);
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.spiderLyricLineActive .spiderOriginalText {
+  text-shadow: 1.5px 1.5px #20e4f3, -1.5px -1.5px #ff06e8;
+}
+
+.spiderKongerText {
+  margin-top: 6px;
+  font-size: clamp(15px, 1.4vw, 19px);
+  font-weight: 700;
+  color: #ffed38;
+  text-shadow: 0 0 12px rgba(255, 237, 56, 0.45);
+}
+
+.spiderTransText {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #96e0f7;
+}
+
+/* Settings & QR Panel inside EARTH-65 */
+.settingsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 16px;
+}
+
+.settingsCard {
+  background: rgba(16, 8, 48, 0.78);
+  border: 1.5px solid rgba(32, 228, 243, 0.35);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settingsTitle {
+  font-family: var(--font-display), sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: #20e4f3;
+  text-transform: uppercase;
+  text-shadow: 1px 1px #ff06e8;
+}
+
+.qrBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.qrImg {
+  width: 176px;
+  height: 176px;
+  background: #ffffff;
+  padding: 8px;
+  border: 3px solid #ff07e8;
+  box-shadow: 3px 3px 0 #20e4f3;
+}
+
+.profileRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profileAvatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid #20e4f3;
+  object-fit: cover;
+}
+
+/* Persistent Floating Mini-Player Dock */
+.miniPlayer {
+  position: fixed;
+  bottom: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  width: min(740px, 92vw);
+  background: linear-gradient(135deg, rgba(12, 12, 101, 0.94) 0%, rgba(16, 4, 44, 0.96) 100%);
+  border: 2px solid #20e4f3;
+  box-shadow: -3px 3px 0 #ff07e8, 0 12px 34px rgba(0, 0, 0, 0.75);
+  padding: 9px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.miniTopRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.miniCover {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border: 1.5px solid #ff07e8;
+  flex-shrink: 0;
+}
+
+.miniSongInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.miniSongTitle {
+  font-weight: 700;
+  font-size: 14px;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.miniSongSub {
+  font-size: 12px;
+  color: #96e0f7;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.statusPill {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  padding: 1px 7px;
+  border: 1px solid #20e4f3;
+  color: #20e4f3;
+  background: rgba(32, 228, 243, 0.12);
+}
+
+.statusPillWarn {
+  border-color: #ffed38;
+  color: #ffed38;
+  background: rgba(255, 237, 56, 0.12);
+}
+
+.statusPillErr {
+  border-color: #ff315f;
+  color: #ff8fa3;
+  background: rgba(255, 49, 95, 0.16);
+}
+
+.miniControls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.playBtnCyber {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff183c, #ff07e8);
+  border: 2px solid #20e4f3;
+  color: #ffffff;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 14px rgba(255, 7, 232, 0.65);
+}
+
+.progressWrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  color: #b8edff;
+}
+
+.progressTrack {
+  flex: 1;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.progressBarFill {
+  height: 100%;
+  background: linear-gradient(90deg, #20e4f3 0%, #ff07e8 100%);
+  box-shadow: 0 0 10px #20e4f3;
+}
+
+.emptyNotice {
+  text-align: center;
+  padding: 36px 16px;
+  color: #96e0f7;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* Dimensional Glitch Shift Overlay (when clicking S x6!) */
+.glitchOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: #060014;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  animation: riftFlash 0.72s ease-out forwards;
+}
+
+.glitchText {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(24px, 5vw, 52px);
+  letter-spacing: 0.16em;
+  color: #ffffff;
+  text-shadow: 5px 0 #20e4f3, -5px 0 #ff06e8;
+  animation: glitchJitter 0.12s steps(2) infinite;
+}
+
+.glitchSub {
+  margin-top: 10px;
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+  letter-spacing: 0.25em;
+  color: #ffed38;
+}
+
+@keyframes riftFlash {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+    background: radial-gradient(circle, rgba(255, 7, 232, 0.55) 0%, #070016 70%);
+  }
+  75% {
+    opacity: 0.96;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes glitchJitter {
+  0% {
+    transform: translate(-4px, 2px) skewX(6deg);
+  }
+  50% {
+    transform: translate(4px, -2px) skewX(-6deg);
+  }
+  100% {
+    transform: translate(-2px, 0);
+  }
+}
+
+@media (max-width: 760px) {
+  .portalBackdrop {
+    padding: 66px 14px 146px;
+  }
+
+  .navArrow {
+    width: 34px;
+    height: 48px;
+    font-size: 26px;
+  }
+
+  .navArrowLeft {
+    left: 2px;
+  }
+
+  .navArrowRight {
+    right: 2px;
+  }
+
+  .portalBody {
+    padding: 28px 14px 16px;
+  }
+
+  .topRightBtn {
+    top: 14px;
+    right: 12px;
+    padding: 8px 14px;
+    font-size: 11px;
+  }
+
+  .topLeftBtn {
+    top: 12px;
+    left: 12px;
+    width: 42px;
+    height: 42px;
+  }
+
+  .miniPlayer {
+    bottom: 84px;
+    padding: 8px 12px;
+  }
+
+  .mapHint {
+    display: none;
+  }
+}

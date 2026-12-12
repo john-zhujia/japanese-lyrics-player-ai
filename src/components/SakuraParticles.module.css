@@ -69,8 +69,7 @@
   position: absolute;
   top: -10%;
   animation: fall-slow linear infinite, sway-chibi ease-in-out infinite alternate;
-  pointer-events: auto; /* Allow clicking the falling chibis! */
-  cursor: pointer;
+  pointer-events: none;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
 }
 

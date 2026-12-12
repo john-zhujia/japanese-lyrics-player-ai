@@ -1,13 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  async rewrites() {
-    return [
-      {
-        source: '/api/music/:path*',
-        destination: 'http://localhost:4000/:path*',
-      },
-    ];
+  serverExternalPackages: ["@neteasecloudmusicapienhanced/api"],
+  images: {
+    unoptimized: true,
   },
 };
 

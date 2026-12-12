@@ -1,40 +1,81 @@
 .mascotContainer {
   position: fixed;
   bottom: 0;
-  right: 20px;
+  left: 8px;
+  right: 8px;
+  padding: 0 6px;
   display: flex;
-  gap: 15px;
+  justify-content: safe center;
+  gap: 8px;
   align-items: flex-end;
-  pointer-events: none; /* Let clicks pass through empty space */
-  z-index: 1000;
+  pointer-events: none;
+  z-index: 45;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mascotContainer::-webkit-scrollbar {
+  display: none;
 }
 
 .chibi {
-  pointer-events: auto; /* Catch clicks on the chibi */
+  pointer-events: auto;
   cursor: pointer;
+  flex-shrink: 0;
   transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .chibiImg {
-  height: 120px; /* Cute SD size */
+  height: clamp(68px, 9.5vw, 104px);
   width: auto;
   object-fit: contain;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.28));
   transform-origin: bottom center;
 }
 
 .chibi:hover {
-  transform: scale(1.1);
+  transform: scale(1.12);
 }
 
 .jump {
   animation: boing 0.5s ease-out;
 }
 
+.shuffleBtn {
+  pointer-events: auto;
+  flex-shrink: 0;
+  margin-bottom: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #831843;
+  background: rgba(255, 240, 245, 0.88);
+  border: 1px solid rgba(255, 158, 179, 0.75);
+  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.2);
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+}
+
+.shuffleBtn:hover {
+  background: #ffb7c5;
+  color: #ffffff;
+}
+
 @keyframes boing {
-  0% { transform: translateY(0) scaleY(1); }
-  30% { transform: translateY(-30px) scaleY(1.1); }
-  50% { transform: translateY(-40px) scaleY(1); }
-  70% { transform: translateY(-20px) scaleY(1.05); }
-  100% { transform: translateY(0) scaleY(1); }
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  30% {
+    transform: translateY(-28px) scaleY(1.1);
+  }
+  50% {
+    transform: translateY(-38px) scaleY(1.05);
+  }
+  70% {
+    transform: translateY(-18px) scaleY(1.04);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
 }

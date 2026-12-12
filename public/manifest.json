@@ -1,21 +1,16 @@
 {
-  "name": "Gen'on (幻音) - Yuzusoft",
-  "short_name": "Gen'on",
-  "description": "Your ultimate Yuzusoft-themed music player.",
+  "name": "SPIDER-MAN.CV | Multiverse Audio Tracker",
+  "short_name": "SPIDER-MAN.CV",
+  "description": "Interactive Spider-Verse multiverse music tracker with AI Japanese lyrics transliteration.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fff0f5",
-  "theme_color": "#ffb7c5",
+  "background_color": "#060014",
+  "theme_color": "#0c0c65",
   "icons": [
     {
-      "src": "/chibi_1.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/chibi_1.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "/globe.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ]
 }
