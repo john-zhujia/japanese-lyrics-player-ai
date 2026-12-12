@@ -65,7 +65,7 @@ export async function POST(req: Request) {
     let temperature = 0.2;
 
     if (activeMode === "romaji") {
-      temperature = 0.1;
+      temperature = 0;
       prompt = `你是专业的日语歌词注音专家。请将下方每条日语歌词转换为标准平文式罗马音（Hepburn romanization），按词组加空格方便跟唱。
 
 【硬性要求】：
@@ -77,8 +77,8 @@ export async function POST(req: Request) {
 输入：
 ${JSON.stringify(structuredInput)}`;
     } else if (activeMode === "pinyin") {
-      temperature = 0.15;
-      prompt = `你是专门帮助中国歌迷学唱日语歌的“中式汉语拼音标音”专家。
+      temperature = 0;
+      prompt = `你是专门帮助中国歌迷在 KTV 学唱日语歌的“中式汉语拼音标音”专家。
 传统英文罗马音对中国人不友好（容易把 e 读成鹅、把 r 读成日/热、把 shi/chi 读成卷舌音），请你把输入的日语歌词逐行转换成**中国人凭汉语拼音直觉一眼就能唱准**的“汉语拼音跟唱版”。
 
 【拼写规则】：
@@ -100,28 +100,36 @@ ${JSON.stringify(structuredInput)}`;
 待处理歌词：
 ${JSON.stringify(structuredInput)}`;
     } else {
-      temperature = 0.2;
+      temperature = 0;
       prompt = `你是顶级“KTV 日语歌精准中文跟唱（空耳）”专家。
-核心唯一目标：**让完全不懂日语的中国人，照着你的中文汉字念出来就能唱得极其贴近原唱的发音与节奏**！绝不要为了玩梗搞笑牺牲准确度！
+核心唯一目标：**让完全不懂日语的中国人，照着你的中文汉字反复练熟后，在 KTV 看着手机就能稳定唱出极度接近原唱的发音与节奏**！绝不玩梗、绝不每次换字！
+
+【必须严格遵守的固定音节字表（所有歌曲统一用这套字，确保练熟后触类旁通）】：
+- 元音：a=啊 i=一 u=乌 e=诶 o=哦 n=嗯
+- K行：ka=卡 ki=基 ku=库 ke=克 ko=扣 | G行：ga=嘎 gi=给 gu=古 ge=格 go=高
+- S行：sa=萨 shi=西 su=苏 se=塞 so=搜 | Z行：za=扎 ji=吉 zu=祖 ze=贼 zo=佐
+- T行：ta=塔 chi=七 tsu=呲 te=贴 to=托 | D行：da=达 de=呆 do=多
+- N行：na=拿 ni=尼 nu=努 ne=内 no=诺 | H行：ha=哈 hi=希 fu=呼 he=黑 ho=霍
+- B行：ba=巴 bi=比 bu=布 be=贝 bo=波 | P行：pa=帕 pi=皮 pu=普 pe=佩 po=坡
+- M行：ma=马 mi=米 mu=木 me=美 mo=莫 | Y行：ya=呀 yu=优 yo=哟 | W行：wa=哇 wo=哦
+- R行（一律用 L 音字，严禁用日/热/如/若！）：ra=拉 ri=里 ru=路 re=嘞 ro=洛
+- 拗音：sha=夏 shu=休 sho=肖 | cha=恰 chu=秋 cho=乔 | ja=佳 ju=就 jo=就 | kya=卡亚 kyu=丘 kyo=丘 | rya=利亚 ryu=流 ryo=辽 | myo=妙
+- 固定合拍双元音/长音（一拍一字不拖拍）：ai=爱 kai=开 sai=赛 tai=太 nai=乃 hai=海 mai=麦 rai=来 dai=代 | ei=诶 sei=塞 tei=忒 nei=内 mei=美 rei=雷 dei=呆 | ou=欧 kou=扣 sou=搜 tou=透 hou=厚 mou=莫 you=哟 rou=漏 dou=豆 gou=够 shou=肖 chou=乔 jou=就 kyou=丘 ryou=流
+- 固定合拍鼻音（n与前音合字）：an=安 kan=坎 san=三 tan=坦 nan=南 han=汉 man=曼 ran=兰 dan=丹 gan=甘 zan=赞 ban=班 | in=因 kin=金 shin=心 chin=亲 min=民 rin=林 jin=金 | un=温 kun=昆 sun=孙 run=伦 shun=顺 jun=君 | en=恩 ken=肯 sen=森 ten=天 nen=年 ren=连 gen=根 zen=怎 den=电 | on=翁 kon=空 son=松 ton=通 hon=红 mon=蒙 ron=龙 don=东
 
 【五大声学硬规】：
-1. **纯中文、零英文、零歧义**：
-   - 结果只使用常用简体中文汉字、空格和少量节奏符号（促音顿挫用 \`·\`）；**严禁夹杂任何英文字母（绝不允许出现 ki米 这种写法）或假名**（原歌词本身是英文单词的除外）。
-   - **严禁使用常见多音字和生僻字**（禁用：行、长、重、乐、着、得、还、弹、都、差、觉、露、给/可尽量避歧义）。
+1. **纯中文、零英文、零多音字歧义**：
+   - 结果只使用上面固定字表中的简体汉字、空格和促音顿挫符号 \`·\`；**严禁夹杂英文字母（绝不允许出现 ki米）或假名**（原词本身是英文单词的除外）。
+   - **严禁使用易读错的多音字**（禁用：行、长、重、乐、着、得、还、弹、都、差、觉）。
    - **严禁翻译语义**！只按发音音译！
-2. **精准声母/韵母对应（中国人一读就准）**：
-   - **r 行一律用 l 音汉字**：ra→拉、ri→里、ru→路、re→嘞、ro→洛（严禁用 日/热/如/若！）
-   - **清浊与易错音**：shi→西、chi→七、tsu→呲、su→苏、fu→呼、wo→哦、ki→基、ke→克、te→贴、de→呆、ne→内、se→塞、me→美、ge→格、ze→贼、ji→吉、zu→祖、ya→呀、yu→优、yo→哟。
-3. **合拍连读（一拍一字，绝不拖拍）**：
-   - 双元音合并成单字：ai→爱/开/赛/太/乃/海/麦/来/代/盖/在；ei→诶/塞/忒/内/美/雷/呆；ou 长音合并成单字：ou→欧/扣/搜/透/诺/厚/莫/哟/漏/豆/够/肖/乔/就/丘/流（如 deshou→呆肖，不要拆成 德肖乌！）。
-   - 拨音 n 尽量与前音合并成自然鼻音汉字（san→三、kan→坎、tan→坦、nan→南、shin→心、kin→金、min→民、rin→林、ten→天、sen→森、nen→年、en→恩、kon→空、son→松、mon→蒙、ron→龙），不要到处多拆一个“嗯”打乱节拍！
-   - 促音停顿用中点 \`·\` 标出弹跳感（如 yokatta→哟卡·塔，kitto→基·托，zutto→祖·托）。
+2. **严守固定字表**：同一个日语假名/音节在整首歌和不同歌曲里必须使用完全一致的汉字，方便用户形成肌肉记忆。
+3. **促音停顿**：促音用中点 \`·\` 标出弹跳感（如 yokatta→哟卡·塔，kitto→基·托，zutto→祖·托）。
 4. **自然词组空格断句**：
    - 结合日语原词 jp 的词组与气口，在词组之间加空格（每组 2~5 字），让人一眼就能跟上换气节奏。
    - ${
      hasRomajiReference
-       ? "输入中已提供官方精准读音 ref，请**严格以 ref 的读音为准**（不要自行猜错汉字读音），结合 jp 的词组边界输出最顺口的 KTV 中文跟唱！"
-       : "请先在每个对象的 r 字段推导出准确日语罗马音读音（确保不读错日语汉字），再在 k 字段写出精准中文跟唱空耳！"
+       ? "输入中已提供官方精准读音 ref，请**严格以 ref 的读音为准**（绝不自行猜错汉字读音），按上面的固定音节字表并结合 jp 的词组边界输出最稳定好唱的 KTV 中文词谱！"
+       : "请先在每个对象的 r 字段推导出准确日语罗马音读音（确保不读错日语汉字），再严格按上面的固定音节字表在 k 字段写出最稳定好唱的 KTV 中文词谱！"
    }
 5. **严格行对齐**：
    - 输入中 jp 为空字符串的行，输出必须为 ""。
@@ -131,7 +139,7 @@ ${JSON.stringify(structuredInput)}`;
        : `仅输出合法 JSON：{"items": [{"r": "第0行罗马音", "k": "第0行精准中文空耳"}, ...]}，数组长度严格等于 ${parsedInput.length}。`
    }
 
-【高质量 KTV 跟唱示例】：
+【高质量 KTV 固定词谱示例】：
 - 夢ならばどれほどよかったでしょう → 优美 拿拉巴 多嘞霍多 哟卡·塔 呆肖
 - 未だにあなたのことを夢にみる → 一马达尼 啊拿塔诺 扣托哦 优美尼 米路
 - 愛してる でも言えない → 爱西贴路 呆莫 一诶乃
@@ -147,12 +155,13 @@ ${JSON.stringify(structuredInput)}`;
         {
           role: "system",
           content:
-            "You are a precision Japanese-to-Mandarin KTV vocal phonetics specialist. Output strictly valid JSON matching the requested schema and exact line count.",
+            "You are a deterministic Japanese-to-Mandarin KTV vocal phonetics specialist. Strictly follow the canonical phonetic character table with zero randomness and output valid JSON matching the exact line count.",
         },
         { role: "user", content: prompt },
       ],
       model: "deepseek-chat",
       temperature,
+      seed: 42,
       response_format: { type: "json_object" },
     });
 

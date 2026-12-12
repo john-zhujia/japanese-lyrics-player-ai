@@ -68,6 +68,45 @@ function buildInstantSingAlong(
   );
 }
 
+const SINGALONG_CACHE_PREFIX = "ktv_singalong_v2_";
+
+function loadLockedSingAlong(
+  songId: number,
+  mode: SingAlongMode,
+  expectedLen: number
+): string[] | null {
+  if (typeof window === "undefined" || expectedLen <= 0) return null;
+  try {
+    const raw = window.localStorage.getItem(
+      `${SINGALONG_CACHE_PREFIX}${songId}_${mode}`
+    );
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length === expectedLen) {
+      return parsed.map(String);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function saveLockedSingAlong(
+  songId: number,
+  mode: SingAlongMode,
+  lines: string[]
+): void {
+  if (typeof window === "undefined" || lines.length === 0) return;
+  try {
+    window.localStorage.setItem(
+      `${SINGALONG_CACHE_PREFIX}${songId}_${mode}`,
+      JSON.stringify(lines)
+    );
+  } catch {
+    // ignore quota errors
+  }
+}
+
 const YUZU_BGS = [
   "/cover_1.jpg",
   "/cover_2.jpg",
@@ -299,8 +338,16 @@ export default function Home() {
       setTranslatedLyrics(nextTrans);
       setNativeRomalrc(nextRoma);
 
-      // Instant 0ms acoustic sing-along from Netease official romalrc (no API key needed!)
-      if (nextRoma.length > 0) {
+      // 1. Prefer previously locked KTV version cached locally for this song + mode (never changes!)
+      // 2. Otherwise instant 0ms deterministic acoustic sing-along from Netease official romalrc
+      const locked = loadLockedSingAlong(
+        song.id,
+        generationMode,
+        nextParsed.length
+      );
+      if (locked) {
+        setKongerLyrics(locked);
+      } else if (nextRoma.length > 0) {
         setKongerLyrics(buildInstantSingAlong(nextParsed, nextRoma, generationMode));
       }
 
@@ -360,6 +407,17 @@ export default function Home() {
 
   const handleChangeSingAlongMode = (nextMode: SingAlongMode) => {
     setGenerationMode(nextMode);
+    if (selectedSong && parsedLyrics.length > 0) {
+      const locked = loadLockedSingAlong(
+        selectedSong.id,
+        nextMode,
+        parsedLyrics.length
+      );
+      if (locked) {
+        setKongerLyrics(locked);
+        return;
+      }
+    }
     if (nativeRomalrc.length > 0 && parsedLyrics.length > 0) {
       setKongerLyrics(buildInstantSingAlong(parsedLyrics, nativeRomalrc, nextMode));
     } else {
@@ -398,6 +456,9 @@ export default function Home() {
       }
       if (data.konger && Array.isArray(data.konger)) {
         setKongerLyrics(data.konger);
+        if (selectedSong) {
+          saveLockedSingAlong(selectedSong.id, mode, data.konger);
+        }
       }
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : "未知错误";
