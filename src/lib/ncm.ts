@@ -27,7 +27,6 @@ const {
   cookieToJson,
   generateRandomChineseIP,
 } = require("@neteasecloudmusicapienhanced/api/util/index");
-const requestModule = require("@neteasecloudmusicapienhanced/api/util/request");
 const {
   getXeapiPublicKey,
 } = require("@neteasecloudmusicapienhanced/api/util/xeapiKey");
@@ -35,6 +34,20 @@ const {
   loadNeapiKey,
 } = require("@neteasecloudmusicapienhanced/api/util/neapiKey");
 const registerNeapikey = require("@neteasecloudmusicapienhanced/api/module/register_neapikey");
+
+let cachedRequestModule: ((...args: unknown[]) => Promise<unknown>) | null = null;
+function getRequestModule(): (...args: unknown[]) => Promise<unknown> {
+  if (!cachedRequestModule) {
+    // util/request.js synchronously reads `<tmpdir>/anonymous_token` at module load time!
+    // Guarantee the file exists BEFORE requiring util/request on serverless cold starts.
+    const anonymousTokenPath = path.resolve(os.tmpdir(), "anonymous_token");
+    if (!fs.existsSync(anonymousTokenPath)) {
+      fs.writeFileSync(anonymousTokenPath, "", "utf-8");
+    }
+    cachedRequestModule = require("@neteasecloudmusicapienhanced/api/util/request");
+  }
+  return cachedRequestModule!;
+}
 
 const RAW_MODULES: Record<string, NcmModuleFn> = {
   cloudsearch: require("@neteasecloudmusicapienhanced/api/module/cloudsearch"),
@@ -67,7 +80,7 @@ function wrapModule(fileModule: NcmModuleFn): NcmWrappedFn {
         ...data,
         cookie,
       },
-      async (...args: unknown[]) => requestModule(...args)
+      async (...args: unknown[]) => getRequestModule()(...args)
     );
   };
 }
