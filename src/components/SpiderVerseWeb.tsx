@@ -10,6 +10,7 @@ import type {
 } from "@/utils/api";
 import type { LyricLine } from "@/utils/lrcParser";
 import { isMetadataLyricLine } from "@/utils/jpPhonetics";
+import type { KtvFavoriteItem } from "@/utils/ktvFavorites";
 
 export type PortalId = "search" | "playlists" | "lyrics" | "settings";
 
@@ -523,6 +524,12 @@ export interface SpiderVerseWebProps {
   onLogout: () => void;
   deepSeekKey: string;
   onSaveDeepSeekKey: (key: string) => void;
+  onOpenKtvMode: () => void;
+  isCurrentSongKtvFav: boolean;
+  onToggleKtvFavorite: () => void;
+  ktvFavorites: KtvFavoriteItem[];
+  onOpenKtvFavorite: (fav: KtvFavoriteItem) => void;
+  onRemoveKtvFavorite: (songId: number) => void;
 }
 
 function formatTime(sec: number) {
@@ -581,6 +588,12 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
     onLogout,
     deepSeekKey,
     onSaveDeepSeekKey,
+    onOpenKtvMode,
+    isCurrentSongKtvFav,
+    onToggleKtvFavorite,
+    ktvFavorites,
+    onOpenKtvFavorite,
+    onRemoveKtvFavorite,
   } = props;
 
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -923,6 +936,15 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
 
             <button
               type="button"
+              className={styles.ktvMiniBtn}
+              onClick={onOpenKtvMode}
+              title="进入 KTV 全屏大字提词模式（静音不串音）"
+            >
+              🎤 KTV
+            </button>
+
+            <button
+              type="button"
               className={styles.cyberBtnSecondary}
               onClick={() =>
                 setFocusedPortal(focusedPortal === "lyrics" ? null : "lyrics")
@@ -1069,6 +1091,41 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                       </button>
                     ))}
                   </div>
+
+                  {ktvFavorites.length > 0 && (
+                    <div className={styles.ktvFavShelf}>
+                      <div className={styles.ktvFavHeader}>
+                        <span>⭐ 我的 KTV 必点歌单 ({ktvFavorites.length})</span>
+                        <span className={styles.ktvFavSub}>
+                          离线 0 秒直开全屏提词
+                        </span>
+                      </div>
+                      <div className={styles.ktvFavChips}>
+                        {ktvFavorites.map((fav) => (
+                          <div
+                            key={fav.song.id}
+                            className={styles.ktvFavItem}
+                            onClick={() => onOpenKtvFavorite(fav)}
+                          >
+                            <span className={styles.ktvFavName}>
+                              🎤 {fav.song.name}
+                            </span>
+                            <button
+                              type="button"
+                              className={styles.ktvFavDel}
+                              aria-label={`移除 ${fav.song.name}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onRemoveKtvFavorite(fav.song.id);
+                              }}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {songs.length === 0 ? (
                     <div className={styles.emptyNotice}>
@@ -1231,12 +1288,35 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                   ) : (
                     <>
                       <div className={styles.lyricsTopBar}>
-                        <div className={styles.lyricsSongMeta}>
-                          <div className={styles.lyricsSongTitle}>
-                            {selectedSong.name}
+                        <div className={styles.lyricsSongRow}>
+                          <div className={styles.lyricsSongMeta}>
+                            <div className={styles.lyricsSongTitle}>
+                              {selectedSong.name}
+                            </div>
+                            <div className={styles.lyricsSongArtist}>
+                              {selectedSong.ar?.map((a) => a.name).join(" / ")}
+                            </div>
                           </div>
-                          <div className={styles.lyricsSongArtist}>
-                            {selectedSong.ar?.map((a) => a.name).join(" / ")}
+
+                          <div className={styles.ktvLaunchGroup}>
+                            <button
+                              type="button"
+                              className={`${styles.ktvFavBtn} ${
+                                isCurrentSongKtvFav ? styles.ktvFavBtnActive : ""
+                              }`}
+                              onClick={onToggleKtvFavorite}
+                              title="收藏到本地 KTV 必点歌单（离线秒开）"
+                            >
+                              {isCurrentSongKtvFav ? "★ 已收藏" : "☆ 收藏"}
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.ktvFullscreenBtn}
+                              disabled={parsedLyrics.length === 0}
+                              onClick={onOpenKtvMode}
+                            >
+                              🎤 KTV 全屏提词
+                            </button>
                           </div>
                         </div>
 

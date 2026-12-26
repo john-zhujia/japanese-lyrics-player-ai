@@ -876,13 +876,128 @@
 /* Lyrics Stage inside EARTH-120703 */
 .lyricsTopBar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 10px;
+  flex-direction: column;
+  gap: 8px;
   padding-bottom: 10px;
   border-bottom: 1px solid rgba(32, 228, 243, 0.25);
   flex-shrink: 0;
+}
+
+.lyricsSongRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ktvLaunchGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ktvFullscreenBtn {
+  background: linear-gradient(135deg, #f59e0b 0%, #ff183c 100%);
+  color: #ffffff;
+  border: 1.5px solid #ffed38;
+  box-shadow: 0 0 14px rgba(255, 237, 56, 0.42);
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ktvFullscreenBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ktvFavBtn {
+  background: rgba(14, 12, 64, 0.85);
+  color: #dff8ff;
+  border: 1.5px solid rgba(32, 228, 243, 0.55);
+  padding: 6px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ktvFavBtnActive {
+  background: rgba(255, 237, 56, 0.16);
+  border-color: #ffed38;
+  color: #ffed38;
+}
+
+.ktvMiniBtn {
+  background: linear-gradient(135deg, #f59e0b 0%, #ff183c 100%);
+  color: #ffffff;
+  border: 1.5px solid #ffed38;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ktvFavShelf {
+  background: rgba(255, 237, 56, 0.06);
+  border: 1px solid rgba(255, 237, 56, 0.45);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ktvFavHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffed38;
+}
+
+.ktvFavSub {
+  font-size: 11px;
+  font-weight: 500;
+  color: #96e0f7;
+}
+
+.ktvFavChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ktvFavItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: rgba(18, 10, 58, 0.92);
+  border: 1.5px solid #ffed38;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ktvFavName {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ktvFavDel {
+  background: transparent;
+  border: none;
+  color: #96e0f7;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 2px;
 }
 
 .lyricsSongMeta {
@@ -1380,8 +1495,15 @@
     gap: 8px;
   }
 
-  .miniTopRow .cyberBtnSecondary {
-    padding: 6px 9px;
+  .miniTopRow .cyberBtnSecondary,
+  .miniTopRow .ktvMiniBtn {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .ktvFullscreenBtn,
+  .ktvFavBtn {
+    padding: 5px 8px;
     font-size: 11px;
   }
 

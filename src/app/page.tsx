@@ -30,6 +30,13 @@ import SakuraParticles from "@/components/SakuraParticles";
 import ChibiMascot from "@/components/ChibiMascot";
 import ClickEffect from "@/components/ClickEffect";
 import SpiderVerseWeb, { type PortalId } from "@/components/SpiderVerseWeb";
+import KtvTeleprompter from "@/components/KtvTeleprompter";
+import {
+  getKtvFavorites,
+  saveKtvFavorite,
+  removeKtvFavorite,
+  type KtvFavoriteItem,
+} from "@/utils/ktvFavorites";
 import { ALL_CHIBI_IMAGES } from "@/utils/chibis";
 
 type DimensionMode = "spiderverse" | "yuzusoft";
@@ -182,6 +189,10 @@ export default function Home() {
   const [activeLineIndex, setActiveLineIndex] = useState(-1);
   const [deepSeekKey, setDeepSeekKey] = useState("");
 
+  // Fullscreen KTV Teleprompter & Offline KTV Favorites state
+  const [ktvModeOpen, setKtvModeOpen] = useState(false);
+  const [ktvFavorites, setKtvFavorites] = useState<KtvFavoriteItem[]>([]);
+
   // QR Login state
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [qrImg, setQrImg] = useState("");
@@ -221,9 +232,10 @@ export default function Home() {
     }
   }, [fetchPlaylists]);
 
-  // Initial mount: check Netease session & stored DeepSeek key
+  // Initial mount: check Netease session, stored DeepSeek key & offline KTV favorites
   useEffect(() => {
     setDeepSeekKey(getStoredDeepSeekKey());
+    setKtvFavorites(getKtvFavorites());
     checkLogin();
     return () => {
       stopQrPolling();
@@ -625,6 +637,80 @@ export default function Home() {
     }
   };
 
+  const isCurrentSongKtvFav = Boolean(
+    selectedSong && ktvFavorites.some((f) => f.song.id === selectedSong.id)
+  );
+
+  const handleOpenKtvMode = () => {
+    if (!selectedSong) return;
+    // Pause phone audio cleanly so it never clashes with KTV room speakers!
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+    }
+    setKtvModeOpen(true);
+  };
+
+  const handleToggleKtvFavorite = () => {
+    if (!selectedSong) return;
+    if (ktvFavorites.some((f) => f.song.id === selectedSong.id)) {
+      setKtvFavorites(removeKtvFavorite(selectedSong.id));
+    } else {
+      setKtvFavorites(
+        saveKtvFavorite({
+          song: selectedSong,
+          parsedLyrics,
+          translatedLyrics,
+          nativeRomalrc,
+          savedAt: Date.now(),
+        })
+      );
+    }
+  };
+
+  const handleRemoveKtvFavorite = (songId: number) => {
+    setKtvFavorites(removeKtvFavorite(songId));
+  };
+
+  // Instant 0ms offline launch from KTV Favorites directly into Fullscreen Teleprompter!
+  const handleOpenKtvFavorite = (fav: KtvFavoriteItem) => {
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+    }
+    songReqIdRef.current += 1; // cancel any pending network song load
+    setSelectedSong(fav.song);
+    setParsedLyrics(fav.parsedLyrics);
+    setTranslatedLyrics(fav.translatedLyrics);
+    setNativeRomalrc(fav.nativeRomalrc);
+    setActiveLineIndex(0);
+    setPlayableInfo(null);
+    setActiveAudioSrc("");
+    setAudioStatus("idle");
+    setAudioError("");
+    setIsPlaying(false);
+
+    const locked = loadLockedSingAlong(
+      fav.song.id,
+      generationMode,
+      fav.parsedLyrics.length
+    );
+    if (locked) {
+      setKongerLyrics(locked);
+    } else if (fav.nativeRomalrc.length > 0) {
+      setKongerLyrics(
+        buildInstantSingAlong(
+          fav.parsedLyrics,
+          fav.nativeRomalrc,
+          generationMode
+        )
+      );
+    } else {
+      setKongerLyrics([]);
+    }
+    setFocusedPortal("lyrics");
+    setShowYuzuLyrics(true);
+    setKtvModeOpen(true);
+  };
+
   const progressPct =
     duration > 0 && Number.isFinite(currentTime)
       ? Math.min(100, Math.max(0, (currentTime / duration) * 100))
@@ -703,6 +789,12 @@ export default function Home() {
           onLogout={handleLogout}
           deepSeekKey={deepSeekKey}
           onSaveDeepSeekKey={handleSaveDeepSeekKey}
+          onOpenKtvMode={handleOpenKtvMode}
+          isCurrentSongKtvFav={isCurrentSongKtvFav}
+          onToggleKtvFavorite={handleToggleKtvFavorite}
+          ktvFavorites={ktvFavorites}
+          onOpenKtvFavorite={handleOpenKtvFavorite}
+          onRemoveKtvFavorite={handleRemoveKtvFavorite}
         />
       ) : (
         /* SECRET DIMENSION: Classic Yuzusoft Edition (Click "幻" 6 times to return!) */
@@ -931,6 +1023,16 @@ export default function Home() {
                     ? "AI 精校 ✨"
                     : "AI 生成 ✨"}
                 </button>
+                <button
+                  className={styles.generateBtn}
+                  onClick={handleOpenKtvMode}
+                  disabled={parsedLyrics.length === 0}
+                  style={{
+                    background: "linear-gradient(135deg, #f59e0b, #ef4444)",
+                  }}
+                >
+                  🎤 KTV 全屏
+                </button>
               </div>
 
               <div className={styles.lyricsScroll} ref={lyricsScrollRef}>
@@ -1042,6 +1144,24 @@ export default function Home() {
             </div>
           )}
         </main>
+      )}
+
+      {/* Fullscreen Stage-Ready KTV Teleprompter (works over both dimensions!) */}
+      {ktvModeOpen && selectedSong && (
+        <KtvTeleprompter
+          song={selectedSong}
+          parsedLyrics={parsedLyrics}
+          translatedLyrics={translatedLyrics}
+          kongerLyrics={kongerLyrics}
+          generationMode={generationMode}
+          onChangeMode={handleChangeSingAlongMode}
+          isGenerating={isGenerating}
+          hasNativeRomaji={nativeRomalrc.length > 0}
+          onGenerateAi={() => handleGenerateKonger(generationMode, true)}
+          isFavorite={isCurrentSongKtvFav}
+          onToggleFavorite={handleToggleKtvFavorite}
+          onClose={() => setKtvModeOpen(false)}
+        />
       )}
     </>
   );

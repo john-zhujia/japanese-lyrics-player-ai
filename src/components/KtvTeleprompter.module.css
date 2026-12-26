@@ -1,0 +1,519 @@
+.ktvOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  width: 100vw;
+  height: 100dvh;
+  background: radial-gradient(circle at 50% 24%, #18093b 0%, #090318 58%, #04010b 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Slim Top Header (~44px) — leaves maximum vertical space for lyrics */
+.topBar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 6px;
+  background: rgba(6, 2, 20, 0.92);
+  border-bottom: 1px solid rgba(32, 228, 243, 0.25);
+}
+
+.exitBtn {
+  background: rgba(16, 12, 68, 0.9);
+  border: 1.5px solid rgba(32, 228, 243, 0.65);
+  color: #e8fbff;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.songTitleWrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.songTitle {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.songMeta {
+  font-size: 11px;
+  color: #8ee6ff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wakePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  color: #86efac;
+  flex-shrink: 0;
+}
+
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.iconPillBtn {
+  background: rgba(18, 12, 62, 0.9);
+  border: 1.5px solid rgba(32, 228, 243, 0.45);
+  color: #dff8ff;
+  padding: 6px 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.iconPillBtnActive {
+  background: rgba(255, 237, 56, 0.18);
+  border-color: #ffed38;
+  color: #ffed38;
+}
+
+/* Slim Mode Bar (~38px) */
+.modeBar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(10, 4, 30, 0.85);
+  border-bottom: 1px solid rgba(255, 7, 232, 0.22);
+}
+
+.pillGroup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px;
+  border-radius: 8px;
+}
+
+.modePill {
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(220, 245, 255, 0.72);
+  background: transparent;
+  border: none;
+  white-space: nowrap;
+}
+
+.modePillActive {
+  background: linear-gradient(135deg, #ff183c 0%, #ff07e8 100%);
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(255, 7, 232, 0.45);
+}
+
+.modePillCyan {
+  background: linear-gradient(135deg, #0ea5e9 0%, #20e4f3 100%);
+  color: #04101f;
+  box-shadow: 0 0 10px rgba(32, 228, 243, 0.45);
+}
+
+/* HUGE Full-Bleed Teleprompter Stage (Occupies ~70% of the entire screen!) */
+.stageWrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.lyricsStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: 34dvh 10px 44dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+}
+
+.stageFadeTop,
+.stageFadeBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 40px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.stageFadeTop {
+  top: 0;
+  background: linear-gradient(to bottom, rgba(7, 2, 22, 0.92), transparent);
+}
+
+.stageFadeBottom {
+  bottom: 0;
+  background: linear-gradient(to top, rgba(7, 2, 22, 0.96), transparent);
+}
+
+/* Individual Teleprompter Lines */
+.ktvLine {
+  position: relative;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: opacity 0.22s ease, transform 0.22s ease, background 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.ktvLinePast {
+  opacity: 0.3;
+}
+
+.ktvLineNext {
+  opacity: 0.82;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(32, 228, 243, 0.22);
+}
+
+.ktvLineFuture {
+  opacity: 0.48;
+}
+
+.ktvLineActive {
+  opacity: 1;
+  background: linear-gradient(
+    135deg,
+    rgba(32, 228, 243, 0.16) 0%,
+    rgba(255, 7, 232, 0.2) 100%
+  );
+  border-color: #20e4f3;
+  box-shadow: 0 0 28px rgba(255, 7, 232, 0.32),
+    inset 0 0 18px rgba(32, 228, 243, 0.16);
+  padding: 16px 14px 18px;
+}
+
+.nextTag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #20e4f3;
+  background: rgba(32, 228, 243, 0.14);
+  border: 1px solid rgba(32, 228, 243, 0.4);
+  border-radius: 999px;
+  padding: 1px 8px;
+  margin-bottom: 6px;
+}
+
+/* Font Scale Classes — Big KTV readability! */
+.jpText {
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 700;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.singText {
+  color: #ffed38;
+  font-weight: 900;
+  line-height: 1.3;
+  margin-top: 6px;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 14px rgba(255, 237, 56, 0.35), 0 1px 2px rgba(0, 0, 0, 0.9);
+  word-break: break-word;
+}
+
+.transText {
+  color: #9be8ff;
+  font-size: 13px;
+  line-height: 1.35;
+  margin-top: 6px;
+  opacity: 0.85;
+  word-break: break-word;
+}
+
+/* Size: M */
+.sizeM .jpText {
+  font-size: 16px;
+}
+.sizeM .ktvLineActive .jpText {
+  font-size: 18px;
+}
+.sizeM .singText {
+  font-size: 20px;
+}
+.sizeM .ktvLineActive .singText {
+  font-size: 26px;
+}
+
+/* Size: L (Default — huge & crystal clear on phones!) */
+.sizeL .jpText {
+  font-size: 17px;
+}
+.sizeL .ktvLineActive .jpText {
+  font-size: 20px;
+}
+.sizeL .singText {
+  font-size: 23px;
+}
+.sizeL .ktvLineActive .singText {
+  font-size: 31px;
+}
+
+/* Size: XL (Extra giant for singing from further away!) */
+.sizeXL .jpText {
+  font-size: 19px;
+}
+.sizeXL .ktvLineActive .jpText {
+  font-size: 22px;
+}
+.sizeXL .singText {
+  font-size: 26px;
+}
+.sizeXL .ktvLineActive .singText {
+  font-size: 37px;
+}
+
+/* Live beat countdown sweep bar at bottom of active lyric card */
+.lineProgressTrack {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 6px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.lineProgressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #20e4f3 0%, #ffed38 100%);
+  box-shadow: 0 0 10px rgba(255, 237, 56, 0.8);
+  transition: width 80ms linear;
+}
+
+.emptyKtv {
+  margin: auto;
+  padding: 28px 18px;
+  text-align: center;
+  color: #9be8ff;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* One-Thumb Ergonomic Bottom Control Deck */
+.controlDeck {
+  flex-shrink: 0;
+  padding: 10px 10px 12px;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 3, 24, 0.94) 0%,
+    rgba(4, 1, 14, 0.99) 100%
+  );
+  border-top: 1.5px solid rgba(32, 228, 243, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.statusStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  color: #96e0f7;
+  padding: 0 4px;
+}
+
+.offsetHighlight {
+  color: #ffed38;
+  font-weight: 700;
+}
+
+.primaryRow {
+  display: flex;
+  gap: 8px;
+}
+
+.giantStartBtn {
+  flex: 1;
+  min-height: 58px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 2px solid #ffed38;
+  background: linear-gradient(135deg, #ff183c 0%, #ff07e8 100%);
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 22px rgba(255, 7, 232, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.giantStartSub {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff6b3;
+  opacity: 0.95;
+}
+
+.pauseBtn {
+  flex: 2;
+  min-height: 54px;
+  border-radius: 14px;
+  border: 2px solid #20e4f3;
+  background: linear-gradient(135deg, #0d2b6b 0%, #1d1066 100%);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: 0 0 16px rgba(32, 228, 243, 0.35);
+}
+
+.resetBtn {
+  flex: 1;
+  min-height: 54px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 7, 232, 0.65);
+  background: rgba(34, 10, 68, 0.92);
+  color: #ffd6f8;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.nudgeRow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 1.25fr;
+  gap: 6px;
+}
+
+.nudgeBtn {
+  min-height: 46px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(32, 228, 243, 0.45);
+  background: rgba(14, 12, 54, 0.94);
+  color: #dff8ff;
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.nudgeBtn:active,
+.manualPrevBtn:active,
+.manualNextBtn:active,
+.giantStartBtn:active,
+.pauseBtn:active,
+.resetBtn:active {
+  transform: scale(0.96);
+}
+
+.nudgeNextBtn {
+  min-height: 46px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 237, 56, 0.7);
+  background: rgba(255, 237, 56, 0.14);
+  color: #ffed38;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* Manual Tap Deck — GIANT 1-thumb next-line button! */
+.manualDeckRow {
+  display: flex;
+  gap: 8px;
+}
+
+.manualPrevBtn {
+  flex: 1;
+  min-height: 70px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(32, 228, 243, 0.55);
+  background: rgba(14, 12, 58, 0.95);
+  color: #b8edff;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.manualNextBtn {
+  flex: 2.7;
+  min-height: 70px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 2px solid #ffed38;
+  background: linear-gradient(135deg, #ff183c 0%, #ff07e8 100%);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 900;
+  box-shadow: 0 0 24px rgba(255, 7, 232, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.manualNextPreview {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff6b3;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aiInlineBtn {
+  margin-top: 12px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1.5px solid #20e4f3;
+  background: linear-gradient(135deg, #ff183c, #ff07e8);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+}
