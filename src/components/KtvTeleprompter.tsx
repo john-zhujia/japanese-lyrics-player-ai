@@ -5,6 +5,8 @@ import styles from "./KtvTeleprompter.module.css";
 import type { SongItem } from "@/utils/api";
 import type { LyricLine } from "@/utils/lrcParser";
 import { isMetadataLyricLine } from "@/utils/jpPhonetics";
+import SingAlongText from "./SingAlongText";
+import SingAlongEditor from "./SingAlongEditor";
 
 export type KtvSingMode = "konger" | "pinyin" | "romaji";
 
@@ -20,6 +22,8 @@ interface KtvTeleprompterProps {
   onGenerateAi: () => void;
   isFavorite: boolean;
   onToggleFavorite: () => void;
+  onUpdateLine: (origIdx: number, nextValue: string) => void;
+  getDefaultLine: (origIdx: number) => string;
   onClose: () => void;
 }
 
@@ -54,9 +58,13 @@ export default function KtvTeleprompter({
   onGenerateAi,
   isFavorite,
   onToggleFavorite,
+  onUpdateLine,
+  getDefaultLine,
   onClose,
 }: KtvTeleprompterProps) {
   const [controlMode, setControlMode] = useState<"auto" | "manual">("auto");
+  const [editMode, setEditMode] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<SingableEntry | null>(null);
   const [fontSize, setFontSize] = useState<"M" | "L" | "XL">("L");
   const [isRunning, setIsRunning] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
@@ -377,12 +385,28 @@ export default function KtvTeleprompter({
           <button
             type="button"
             className={`${styles.iconPillBtn} ${
+              editMode ? styles.iconPillBtnActive : ""
+            }`}
+            onClick={() => {
+              setEditMode((prev) => {
+                const next = !prev;
+                if (next) setIsRunning(false);
+                return next;
+              });
+            }}
+            title="开启编辑模式：点击任意一句修改拼音/空耳、插入换气/停顿/分段标记"
+          >
+            {editMode ? "✓ 完成" : "✏️ 改词"}
+          </button>
+          <button
+            type="button"
+            className={`${styles.iconPillBtn} ${
               isFavorite ? styles.iconPillBtnActive : ""
             }`}
             onClick={onToggleFavorite}
             title="收藏到手机本地 KTV 必点歌单（离线秒开）"
           >
-            {isFavorite ? "★ 已收藏" : "☆ 收藏"}
+            {isFavorite ? "★" : "☆"}
           </button>
           <button
             type="button"
@@ -390,7 +414,7 @@ export default function KtvTeleprompter({
             onClick={cycleFontSize}
             title="切换提词字号"
           >
-            字:{fontSize}
+            {fontSize}
           </button>
           {canUseNativeFullscreen && (
             <button
@@ -399,11 +423,18 @@ export default function KtvTeleprompter({
               onClick={handleToggleNativeFullscreen}
               title="浏览器真全屏"
             >
-              {isNativeFullscreen ? "退出全屏" : "⛶ 全屏"}
+              {isNativeFullscreen ? "退出" : "⛶"}
             </button>
           )}
         </div>
       </div>
+
+      {editMode && (
+        <div className={styles.editHintBanner}>
+          ✏️ 标记模式已开启：点下方任意一句可修改拼音/空耳，一键插 <b>/ 换气</b> ·{" "}
+          <b>⏸ 停顿</b> · <b>｜ 分段</b> · <b>↵ 换行</b>（自动保存锁定）
+        </div>
+      )}
 
       {/* Slim Mode Bar: Phonetic Mode + Auto/Manual Teleprompter Mode */}
       <div className={styles.modeBar}>
@@ -482,7 +513,9 @@ export default function KtvTeleprompter({
                 <div
                   key={`${item.origIdx}-${item.time}`}
                   className={`${styles.ktvLine} ${
-                    isActive
+                    editMode
+                      ? styles.ktvLineEditable
+                      : isActive
                       ? styles.ktvLineActive
                       : isNext
                       ? styles.ktvLineNext
@@ -490,15 +523,27 @@ export default function KtvTeleprompter({
                       ? styles.ktvLinePast
                       : styles.ktvLineFuture
                   }`}
-                  onClick={() => handleJumpToLine(idx)}
+                  onClick={() => {
+                    if (editMode) {
+                      setEditingEntry(item);
+                    } else {
+                      handleJumpToLine(idx);
+                    }
+                  }}
                 >
-                  {isNext && <span className={styles.nextTag}>NEXT 下一句</span>}
+                  {editMode ? (
+                    <span className={styles.editBadge}>✏️ 点我改词 / 标气口</span>
+                  ) : (
+                    isNext && <span className={styles.nextTag}>NEXT 下一句</span>
+                  )}
 
                   <div className={styles.jpText}>{item.text}</div>
 
                   {item.singAlong ? (
-                    <div className={styles.singText}>{item.singAlong}</div>
-                  ) : isActive && !hasNativeRomaji ? (
+                    <div className={styles.singText}>
+                      <SingAlongText text={item.singAlong} />
+                    </div>
+                  ) : isActive && !hasNativeRomaji && !editMode ? (
                     <button
                       type="button"
                       className={styles.aiInlineBtn}
@@ -510,6 +555,10 @@ export default function KtvTeleprompter({
                     >
                       {isGenerating ? "AI 生成空耳中..." : "✨ 点我 AI 生成本曲空耳"}
                     </button>
+                  ) : editMode ? (
+                    <div className={styles.emptyEditPlaceholder}>
+                      （点击添加自定义拼音/空耳）
+                    </div>
                   ) : null}
 
                   {item.translation && (
@@ -668,6 +717,23 @@ export default function KtvTeleprompter({
             </div>
           )}
         </div>
+      )}
+
+      {editingEntry && (
+        <SingAlongEditor
+          originalText={editingEntry.text}
+          initialValue={editingEntry.singAlong}
+          defaultValue={getDefaultLine(editingEntry.origIdx)}
+          modeLabel={
+            generationMode === "pinyin"
+              ? "汉语拼音"
+              : generationMode === "romaji"
+              ? "标准罗马音"
+              : "精准空耳"
+          }
+          onSave={(nextValue) => onUpdateLine(editingEntry.origIdx, nextValue)}
+          onClose={() => setEditingEntry(null)}
+        />
       )}
     </div>
   );

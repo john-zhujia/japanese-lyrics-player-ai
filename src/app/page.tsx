@@ -31,6 +31,7 @@ import ChibiMascot from "@/components/ChibiMascot";
 import ClickEffect from "@/components/ClickEffect";
 import SpiderVerseWeb, { type PortalId } from "@/components/SpiderVerseWeb";
 import KtvTeleprompter from "@/components/KtvTeleprompter";
+import SingAlongText from "@/components/SingAlongText";
 import {
   getKtvFavorites,
   saveKtvFavorite,
@@ -671,6 +672,34 @@ export default function Home() {
     setKtvFavorites(removeKtvFavorite(songId));
   };
 
+  // Save a user-customized sing-along line (Pinyin / Konger / Romaji + breath/pause marks) and lock in localStorage
+  const handleUpdateSingAlongLine = (origIdx: number, nextValue: string) => {
+    const base =
+      kongerLyrics.length === parsedLyrics.length
+        ? [...kongerLyrics]
+        : Array.from(
+            { length: parsedLyrics.length },
+            (_, i) => kongerLyrics[i] || ""
+          );
+    if (origIdx >= 0 && origIdx < base.length) {
+      base[origIdx] = nextValue;
+      setKongerLyrics(base);
+      if (selectedSong) {
+        saveLockedSingAlong(selectedSong.id, generationMode, base);
+      }
+    }
+  };
+
+  const getDefaultSingAlongLine = (origIdx: number): string => {
+    if (nativeRomalrc.length === 0 || parsedLyrics.length === 0) return "";
+    const autoList = buildInstantSingAlong(
+      parsedLyrics,
+      nativeRomalrc,
+      generationMode
+    );
+    return autoList[origIdx] || "";
+  };
+
   // Instant 0ms offline launch from KTV Favorites directly into Fullscreen Teleprompter!
   const handleOpenKtvFavorite = (fav: KtvFavoriteItem) => {
     if (audioRef.current && !audioRef.current.paused) {
@@ -795,6 +824,8 @@ export default function Home() {
           ktvFavorites={ktvFavorites}
           onOpenKtvFavorite={handleOpenKtvFavorite}
           onRemoveKtvFavorite={handleRemoveKtvFavorite}
+          onUpdateSingAlongLine={handleUpdateSingAlongLine}
+          getDefaultSingAlongLine={getDefaultSingAlongLine}
         />
       ) : (
         /* SECRET DIMENSION: Classic Yuzusoft Edition (Click "幻" 6 times to return!) */
@@ -1048,7 +1079,7 @@ export default function Home() {
                     <div className={styles.originalLyric}>{line.text}</div>
                     {kongerLyrics[idx] && (
                       <div className={styles.kongerLyric}>
-                        {kongerLyrics[idx]}
+                        <SingAlongText text={kongerLyrics[idx]} />
                       </div>
                     )}
                   </div>
@@ -1160,6 +1191,8 @@ export default function Home() {
           onGenerateAi={() => handleGenerateKonger(generationMode, true)}
           isFavorite={isCurrentSongKtvFav}
           onToggleFavorite={handleToggleKtvFavorite}
+          onUpdateLine={handleUpdateSingAlongLine}
+          getDefaultLine={getDefaultSingAlongLine}
           onClose={() => setKtvModeOpen(false)}
         />
       )}

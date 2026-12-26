@@ -11,6 +11,8 @@ import type {
 import type { LyricLine } from "@/utils/lrcParser";
 import { isMetadataLyricLine } from "@/utils/jpPhonetics";
 import type { KtvFavoriteItem } from "@/utils/ktvFavorites";
+import SingAlongText from "./SingAlongText";
+import SingAlongEditor from "./SingAlongEditor";
 
 export type PortalId = "search" | "playlists" | "lyrics" | "settings";
 
@@ -530,6 +532,8 @@ export interface SpiderVerseWebProps {
   ktvFavorites: KtvFavoriteItem[];
   onOpenKtvFavorite: (fav: KtvFavoriteItem) => void;
   onRemoveKtvFavorite: (songId: number) => void;
+  onUpdateSingAlongLine: (origIdx: number, nextValue: string) => void;
+  getDefaultSingAlongLine: (origIdx: number) => string;
 }
 
 function formatTime(sec: number) {
@@ -594,6 +598,8 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
     ktvFavorites,
     onOpenKtvFavorite,
     onRemoveKtvFavorite,
+    onUpdateSingAlongLine,
+    getDefaultSingAlongLine,
   } = props;
 
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -602,6 +608,8 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
   const [crtEnabled, setCrtEnabled] = useState(true);
   const [keyDraft, setKeyDraft] = useState(deepSeekKey);
   const [keySavedToast, setKeySavedToast] = useState(false);
+  const [lyricEditMode, setLyricEditMode] = useState(false);
+  const [editingLineIdx, setEditingLineIdx] = useState<number | null>(null);
 
   const dragStartRef = useRef<{
     x: number;
@@ -1356,6 +1364,16 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                           </button>
                           <button
                             type="button"
+                            className={`${styles.cyberBtnSecondary} ${
+                              lyricEditMode ? styles.cyberBtnActive : ""
+                            }`}
+                            onClick={() => setLyricEditMode((v) => !v)}
+                            title="点击任意一句自定义修改拼音/空耳或插入换气/停顿标记"
+                          >
+                            {lyricEditMode ? "✓ 完成标注" : "✏️ 标注"}
+                          </button>
+                          <button
+                            type="button"
                             className={styles.cyberBtn}
                             disabled={isGenerating || parsedLyrics.length === 0}
                             onClick={onGenerateKonger}
@@ -1368,6 +1386,22 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                           </button>
                         </div>
                       </div>
+
+                      {lyricEditMode && (
+                        <div
+                          style={{
+                            fontSize: 12,
+                            padding: "6px 10px",
+                            border: "1px solid rgba(255,237,56,0.55)",
+                            background: "rgba(255,237,56,0.12)",
+                            color: "#fff3a1",
+                            textAlign: "center",
+                          }}
+                        >
+                          ✏️ 点下方任意一句歌词，即可修改拼音/空耳并插 <b>/ 换气</b> ·{" "}
+                          <b>⏸ 停顿</b> · <b>｜ 分段</b> · <b>↵ 换行</b>（自动保存锁定）
+                        </div>
+                      )}
 
                       {playableInfo?.reason && (
                         <div
@@ -1402,16 +1436,35 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
                                     ? styles.spiderLyricLineActive
                                     : ""
                                 }`}
-                                onClick={() => onLyricClick(line.time)}
+                                onClick={() => {
+                                  if (lyricEditMode && !isMetadataLyricLine(line.text)) {
+                                    setEditingLineIdx(idx);
+                                  } else {
+                                    onLyricClick(line.time);
+                                  }
+                                }}
                               >
                                 <div className={styles.spiderOriginalText}>
                                   {line.text}
                                 </div>
                                 {kongerLyrics[idx] && (
                                   <div className={styles.spiderKongerText}>
-                                    {kongerLyrics[idx]}
+                                    <SingAlongText text={kongerLyrics[idx]} />
                                   </div>
                                 )}
+                                {lyricEditMode &&
+                                  !isMetadataLyricLine(line.text) && (
+                                    <div
+                                      style={{
+                                        marginTop: 4,
+                                        fontSize: 11,
+                                        color: "#ffed38",
+                                        opacity: 0.9,
+                                      }}
+                                    >
+                                      ✏️ 点我改词 / 标气口
+                                    </div>
+                                  )}
                                 {trans && (
                                   <div className={styles.spiderTransText}>
                                     {trans}
@@ -1589,6 +1642,22 @@ export default function SpiderVerseWeb(props: SpiderVerseWebProps) {
             ›
           </button>
         </div>
+      )}
+      {editingLineIdx !== null && parsedLyrics[editingLineIdx] && (
+        <SingAlongEditor
+          originalText={parsedLyrics[editingLineIdx].text}
+          initialValue={kongerLyrics[editingLineIdx] || ""}
+          defaultValue={getDefaultSingAlongLine(editingLineIdx)}
+          modeLabel={
+            generationMode === "pinyin"
+              ? "汉语拼音"
+              : generationMode === "romaji"
+              ? "标准罗马音"
+              : "精准空耳"
+          }
+          onSave={(nextVal) => onUpdateSingAlongLine(editingLineIdx, nextVal)}
+          onClose={() => setEditingLineIdx(null)}
+        />
       )}
     </div>
   );

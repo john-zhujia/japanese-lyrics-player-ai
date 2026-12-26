@@ -1,0 +1,176 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 420;
+  background: rgba(4, 1, 14, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 12px;
+}
+
+.sheet {
+  width: min(560px, 100%);
+  background: linear-gradient(160deg, #13083c 0%, #09031d 100%);
+  border: 2px solid #20e4f3;
+  box-shadow: -4px 4px 0 #ff07e8, 0 20px 50px rgba(0, 0, 0, 0.82);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #ffffff;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffed38;
+}
+
+.modeTag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(32, 228, 243, 0.16);
+  border: 1px solid rgba(32, 228, 243, 0.6);
+  color: #8ee6ff;
+}
+
+.origBox {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: #d7f3ff;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.origLabel {
+  font-size: 11px;
+  color: #7cc9e8;
+  margin-bottom: 3px;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 92px;
+  background: rgba(4, 2, 16, 0.94);
+  border: 1.8px solid rgba(255, 237, 56, 0.65);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #ffed38;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+  outline: none;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.textarea:focus {
+  border-color: #20e4f3;
+  box-shadow: 0 0 0 2px rgba(32, 228, 243, 0.25);
+}
+
+.chipBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.insertChip {
+  padding: 7px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(16, 12, 66, 0.95);
+  border: 1.5px solid rgba(32, 228, 243, 0.55);
+  color: #e2f9ff;
+  white-space: nowrap;
+}
+
+.insertChipPause {
+  border-color: rgba(255, 110, 145, 0.75);
+  color: #ffd1dc;
+}
+
+.insertChipSplit {
+  border-color: rgba(255, 7, 232, 0.75);
+  color: #ffd4fb;
+}
+
+.previewBox {
+  background: rgba(32, 228, 243, 0.08);
+  border: 1px dashed rgba(32, 228, 243, 0.45);
+  border-radius: 10px;
+  padding: 9px 12px;
+  text-align: center;
+}
+
+.previewLabel {
+  font-size: 10px;
+  color: #8ee6ff;
+  margin-bottom: 4px;
+  text-align: left;
+}
+
+.previewText {
+  font-size: 19px;
+  font-weight: 800;
+  color: #ffed38;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.resetBtn {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(150, 224, 247, 0.45);
+  background: rgba(16, 12, 58, 0.9);
+  color: #9be8ff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cancelBtn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e5e7eb;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.saveBtn {
+  flex: 1;
+  padding: 11px 16px;
+  border-radius: 10px;
+  border: 2px solid #ffed38;
+  background: linear-gradient(135deg, #ff183c 0%, #ff07e8 100%);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 0 16px rgba(255, 7, 232, 0.45);
+}
