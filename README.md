@@ -1,5 +1,7 @@
 # 幻音 Gen'on (`japanese-lyrics-player-ai`)
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 > 一款结合 **DeepSeek AI 日语歌词「中文空耳 / 罗马音」生成** 与网易云音乐歌单播放的日系二次元音乐播放器。  
 > A Japanese music web player built with Next.js & React, featuring DeepSeek AI-powered Chinese Konger (phonetic transliteration) & Romaji lyrics generation alongside Netease Cloud Music integration.
 
@@ -84,7 +86,7 @@ npm run dev
 │       ├── api.ts                 # 音乐搜索、歌词、播放链接与扫码接口封装
 │       └── lrcParser.ts           # LRC 时间轴解析工具
 ├── .env.example                   # 环境变量模板
-├── LICENSE                        # MIT 开源协议
+├── LICENSE                        # MITNC-1.0 许可协议
 └── README.md
 ```
 
@@ -98,6 +100,6 @@ npm run dev
 
 ---
 
-## 开源协议
+## 许可协议
 
-本项目基于 [MIT License](LICENSE) 开源。
+本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（SPDX: `LicenseRef-MITNC-1.0`，源码可用协议）发布。
